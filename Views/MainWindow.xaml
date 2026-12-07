@@ -1,0 +1,47 @@
+<Window x:Class="CandyFarm.Views.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="clr-namespace:CandyFarm.ViewModels"
+        xmlns:models="clr-namespace:CandyFarm.Models"
+        xmlns:controls="clr-namespace:CandyFarm.Views.Controls"
+        Title="Candy Farm" Width="1280" Height="720" MinWidth="1280" MinHeight="720">
+
+    <Window.DataContext>
+        <vm:MainViewModel/>
+    </Window.DataContext>
+
+    <Window.Resources>
+        <SolidColorBrush x:Key="BlossomBrush" Color="#FDE6EE"/>
+        <SolidColorBrush x:Key="HeatBrush" Color="#FFFBE0"/>
+        <SolidColorBrush x:Key="DecayBrush" Color="#FFE0B2"/>
+        <SolidColorBrush x:Key="FrostBrush" Color="#E1F5FE"/>
+    </Window.Resources>
+
+    <Window.Style>
+        <Style TargetType="Window">
+            <Setter Property="Background" Value="{StaticResource BlossomBrush}"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding CurrentSeason}" Value="{x:Static models:Season.Heat}">
+                    <Setter Property="Background" Value="{StaticResource HeatBrush}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding CurrentSeason}" Value="{x:Static models:Season.Decay}">
+                    <Setter Property="Background" Value="{StaticResource DecayBrush}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding CurrentSeason}" Value="{x:Static models:Season.Frost}">
+                    <Setter Property="Background" Value="{StaticResource FrostBrush}"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </Window.Style>
+
+    <StackPanel Margin="20">
+        <controls:DayControl HorizontalAlignment="Left"/>
+
+        <StackPanel Orientation="Horizontal" Margin="0,30,0,0">
+            <controls:BedControl Title="Грядка 1" Width="200" Height="150" Margin="0,0,16,0"/>
+            <controls:BedControl Title="Грядка 2" Width="200" Height="150" Margin="0,0,16,0"/>
+            <controls:BedControl Title="Грядка 3" Width="200" Height="150" Margin="0,0,16,0"/>
+            <controls:BedControl Title="Грядка 4" Width="200" Height="150"/>
+        </StackPanel>
+    </StackPanel>
+</Window>
