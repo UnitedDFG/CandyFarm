@@ -9,17 +9,26 @@ public class MainViewModel : ObservableObject
     private const int DaysInSeason = 20;
 
     private int _day = 1;
+    private int _money = 20;
     private Season _season = Season.Blossom;
+
+    public List<BedViewModel> Beds { get; } = new List<BedViewModel>();
 
     public int Day
     {
-        get => _day;
-        set => SetProperty(ref _day, value);
+        get { return _day; }
+        set { SetProperty(ref _day, value); }
+    }
+
+    public int Money
+    {
+        get { return _money; }
+        set { SetProperty(ref _money, value); }
     }
 
     public Season CurrentSeason
     {
-        get => _season;
+        get { return _season; }
         set
         {
             SetProperty(ref _season, value);
@@ -43,11 +52,21 @@ public class MainViewModel : ObservableObject
     public MainViewModel()
     {
         NextDayCommand = new RelayCommand(NextDay);
+
+        for (int i = 1; i <= 4; i++)
+        {
+            Beds.Add(new BedViewModel(this, i));
+        }
     }
 
     private void NextDay()
     {
         Day++;
+
+        foreach (BedViewModel bed in Beds)
+        {
+            bed.NextDay();
+        }
 
         // каждые 20 дней сезон меняется на следующий
         int seasonNumber = ((Day - 1) / DaysInSeason) % 4;

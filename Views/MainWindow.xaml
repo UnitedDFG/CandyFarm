@@ -11,12 +11,14 @@
     </Window.DataContext>
 
     <Window.Resources>
+        <!-- Цвета сезонов -->
         <SolidColorBrush x:Key="BlossomBrush" Color="#FDE6EE"/>
         <SolidColorBrush x:Key="HeatBrush" Color="#FFFBE0"/>
         <SolidColorBrush x:Key="DecayBrush" Color="#FFE0B2"/>
         <SolidColorBrush x:Key="FrostBrush" Color="#E1F5FE"/>
     </Window.Resources>
 
+    <!-- Фон окна меняется в зависимости от сезона -->
     <Window.Style>
         <Style TargetType="Window">
             <Setter Property="Background" Value="{StaticResource BlossomBrush}"/>
@@ -37,11 +39,18 @@
     <StackPanel Margin="20">
         <controls:DayControl HorizontalAlignment="Left"/>
 
-        <StackPanel Orientation="Horizontal" Margin="0,30,0,0">
-            <controls:BedControl Title="Грядка 1" Width="200" Height="150" Margin="0,0,16,0"/>
-            <controls:BedControl Title="Грядка 2" Width="200" Height="150" Margin="0,0,16,0"/>
-            <controls:BedControl Title="Грядка 3" Width="200" Height="150" Margin="0,0,16,0"/>
-            <controls:BedControl Title="Грядка 4" Width="200" Height="150"/>
-        </StackPanel>
+        <!-- Четыре грядки, у каждой свой BedViewModel -->
+        <ItemsControl ItemsSource="{Binding Beds}" Margin="0,30,0,0">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <StackPanel Orientation="Horizontal"/>
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                    <controls:BedControl Width="220" Margin="0,0,16,0"/>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
     </StackPanel>
 </Window>
