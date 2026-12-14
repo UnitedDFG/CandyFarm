@@ -124,9 +124,9 @@ public class BedViewModel : ObservableObject
             return;
         }
 
-        if (_game.Money < SelectedPlant.SeedPrice)
+        if (_game.GetSeedCount(SelectedPlant) <= 0)
         {
-            Message = "Не хватает монет на семена";
+            Message = "Нет семян, купите их в магазине";
             return;
         }
 
@@ -155,7 +155,7 @@ public class BedViewModel : ObservableObject
             return;
         }
 
-        _game.Money -= SelectedPlant.SeedPrice;
+        _game.UseSeed(SelectedPlant);
         _plant = new Plant(SelectedPlant);
         IsEnteringCode = false;
         Message = "";
@@ -175,15 +175,21 @@ public class BedViewModel : ObservableObject
             return;
         }
 
+        HarvestedItem item = new HarvestedItem();
+        item.PlantName = _plant.Definition.Name;
+
         if (_plant.IsSpoiled)
         {
-            Message = "Растение сгнило, денег нет";
+            item.IsRot = true;
+            item.Price = 0;
         }
         else
         {
-            _game.Money += _plant.Definition.BasePrice;
-            Message = "Собрано: " + _plant.Definition.Name;
+            item.Price = _plant.Definition.BasePrice;
         }
+
+        // урожай идёт на склад, продать его можно на панели "Склад"
+        _game.AddToStorage(item);
 
         _plant = null;
         Refresh();

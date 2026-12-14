@@ -2,7 +2,7 @@ namespace CandyFarm.Models;
 
 public static class GameData
 {
-    // Пока только растения сезона Цветение, остальные добавить позже
+    // Пока только растения сезона Цветение, остальные добавим позже
     public static List<PlantDefinition> Plants = new()
     {
         new PlantDefinition { Name = "Карамельная вишня", GrowthDays = 2, SpoilDays = 2, BasePrice = 1, SeedPrice = 2, PincodeDigits = 3 },

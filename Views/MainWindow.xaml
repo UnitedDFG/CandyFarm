@@ -1,14 +1,9 @@
 <Window x:Class="CandyFarm.Views.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:vm="clr-namespace:CandyFarm.ViewModels"
         xmlns:models="clr-namespace:CandyFarm.Models"
         xmlns:controls="clr-namespace:CandyFarm.Views.Controls"
         Title="Candy Farm" Width="1280" Height="720" MinWidth="1280" MinHeight="720">
-
-    <Window.DataContext>
-        <vm:MainViewModel/>
-    </Window.DataContext>
 
     <Window.Resources>
         <!-- Цвета сезонов -->
@@ -36,21 +31,33 @@
         </Style>
     </Window.Style>
 
-    <StackPanel Margin="20">
-        <controls:DayControl HorizontalAlignment="Left"/>
+    <DockPanel Margin="16">
+        <controls:DayControl DockPanel.Dock="Top" HorizontalAlignment="Left"/>
+
+        <!-- Сообщение игроку внизу окна -->
+        <TextBlock DockPanel.Dock="Bottom" Text="{Binding Message}" FontSize="16" Foreground="#B71C1C" Margin="0,10,0,0"/>
+
+        <!-- Справа склад, заказы и магазин -->
+        <ScrollViewer DockPanel.Dock="Right" Width="400" Margin="16,16,0,0" VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="0,0,10,0">
+                <controls:StorageControl Margin="0,0,0,10"/>
+                <controls:OrdersControl Margin="0,0,0,10"/>
+                <controls:ShopControl/>
+            </StackPanel>
+        </ScrollViewer>
 
         <!-- Четыре грядки, у каждой свой BedViewModel -->
-        <ItemsControl ItemsSource="{Binding Beds}" Margin="0,30,0,0">
+        <ItemsControl ItemsSource="{Binding Beds}" Margin="0,16,0,0">
             <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate>
-                    <StackPanel Orientation="Horizontal"/>
+                    <WrapPanel/>
                 </ItemsPanelTemplate>
             </ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
                 <DataTemplate>
-                    <controls:BedControl Width="220" Margin="0,0,16,0"/>
+                    <controls:BedControl Width="220" Margin="0,0,16,16"/>
                 </DataTemplate>
             </ItemsControl.ItemTemplate>
         </ItemsControl>
-    </StackPanel>
+    </DockPanel>
 </Window>
