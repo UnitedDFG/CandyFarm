@@ -13,13 +13,17 @@ public class MainViewModel : ObservableObject
     private const int SeedsInPack = 5;
 
     private readonly IDialogService _dialog;
-    private readonly Random _random = new Random();
 
     private int _day = 1;
     private int _money = 20;
     private int _storageCapacity = 5;
     private string _message = "";
     private Season _season = Season.Blossom;
+
+    public Random Random { get; set; } = new Random();
+
+    // В тестах сорняки можно выключить, чтобы они не появлялись случайно
+    public bool WeedsEnabled { get; set; } = true;
 
     public List<BedViewModel> Beds { get; } = new List<BedViewModel>();
     public ObservableCollection<HarvestedItem> Storage { get; } = new ObservableCollection<HarvestedItem>();
@@ -124,7 +128,87 @@ public class MainViewModel : ObservableObject
         int seasonNumber = ((Day - 1) / DaysInSeason) % 4;
         CurrentSeason = (Season)seasonNumber;
 
+        SpawnWeeds();
+        RecalculateEffects();
         RefreshOrders();
+    }
+
+    // ---------- сорняки и соседи ----------
+
+    private void SpawnWeeds()
+    {
+        if (!WeedsEnabled) return;
+
+        foreach (BedViewModel bed in Beds)
+        {
+            if (bed.Weed != null) continue;
+
+            foreach (WeedDefinition definition in GameData.Weeds)
+            {
+                if (Random.Next(100) < definition.ChancePercent)
+                {
+                    bed.Weed = new Weed(definition);
+                    Message = "На грядке " + bed.Number + " вырос сорняк: " + definition.Name;
+                    break;
+                }
+            }
+        }
+    }
+
+    // Пересчитывает влияние соседей и сорняков на все растения
+    public void RecalculateEffects()
+    {
+        // сорняк Пыльник ускоряет порчу всех растений на всех грядках
+        int allPenalty = 0;
+        foreach (BedViewModel bed in Beds)
+        {
+            if (bed.Weed != null) allPenalty += bed.Weed.Definition.AllSpoilPenalty;
+        }
+
+        for (int i = 0; i < Beds.Count; i++)
+        {
+            Plant? plant = Beds[i].Plant;
+            if (plant == null) continue;
+
+            Plant? left = i > 0 ? Beds[i - 1].Plant : null;
+            Plant? right = i < Beds.Count - 1 ? Beds[i + 1].Plant : null;
+
+            // фруктовые: если оба соседа тоже фруктовые, рост короче
+            plant.NeighborGrowthReduction = 0;
+            if (plant.Definition.Class == PlantClass.Fruit && IsClass(left, PlantClass.Fruit) && IsClass(right, PlantClass.Fruit))
+            {
+                plant.NeighborGrowthReduction = plant.Definition.ClassValue;
+            }
+
+            // цветы рядом удлиняют срок порчи фруктовых и овощных
+            plant.NeighborSpoilBonus = 0;
+            if (plant.Definition.Class == PlantClass.Fruit || plant.Definition.Class == PlantClass.Vegetable)
+            {
+                plant.NeighborSpoilBonus = FlowerBonus(left) + FlowerBonus(right);
+            }
+
+            plant.SpoilPenalty = allPenalty;
+            if (Beds[i].Weed != null) plant.SpoilPenalty += Beds[i].Weed!.Definition.SelfSpoilPenalty;
+        }
+
+        foreach (BedViewModel bed in Beds)
+        {
+            bed.Refresh();
+        }
+    }
+
+    private static bool IsClass(Plant? plant, PlantClass plantClass)
+    {
+        return plant != null && plant.Definition.Class == plantClass;
+    }
+
+    private static int FlowerBonus(Plant? neighbor)
+    {
+        if (neighbor != null && neighbor.Definition.Class == PlantClass.Flower)
+        {
+            return neighbor.Definition.ClassValue;
+        }
+        return 0;
     }
 
     // ---------- семена ----------
@@ -206,8 +290,8 @@ public class MainViewModel : ObservableObject
     {
         while (Orders.Count < MaxOrders)
         {
-            PlantDefinition plant = GameData.Plants[_random.Next(GameData.Plants.Count)];
-            int quantity = _random.Next(1, 4);
+            PlantDefinition plant = GameData.Plants[Random.Next(GameData.Plants.Count)];
+            int quantity = Random.Next(1, 4);
 
             Orders.Add(new Order
             {

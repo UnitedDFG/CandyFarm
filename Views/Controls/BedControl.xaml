@@ -28,9 +28,19 @@
 
             <!-- Растение растёт -->
             <TextBlock Text="{Binding PlantName}" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,10,0,0"/>
+            <TextBlock Text="{Binding ClassText}" FontSize="11" FontStyle="Italic" HorizontalAlignment="Center" TextWrapping="Wrap"/>
             <TextBlock Text="{Binding StatusText}" HorizontalAlignment="Center"/>
             <Button Content="Собрать" Command="{Binding HarvestCommand}" Margin="0,6,0,0"
                     Visibility="{Binding CanHarvest, Converter={StaticResource BoolToVis}}"/>
+
+            <!-- Сорняк на грядке -->
+            <Border Background="#FFCDD2" CornerRadius="6" Padding="6" Margin="0,8,0,0"
+                    Visibility="{Binding HasWeed, Converter={StaticResource BoolToVis}}">
+                <StackPanel>
+                    <TextBlock Text="{Binding WeedText}" Foreground="#B71C1C" TextWrapping="Wrap"/>
+                    <Button Content="Прополоть" Command="{Binding ClearWeedCommand}" Margin="0,4,0,0"/>
+                </StackPanel>
+            </Border>
 
             <TextBlock Text="{Binding Message}" Foreground="#B71C1C" TextWrapping="Wrap" Margin="0,6,0,0"/>
         </StackPanel>

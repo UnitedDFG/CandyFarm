@@ -10,6 +10,7 @@ public class BedViewModel : ObservableObject
     private readonly Random _random = new Random();
 
     private Plant? _plant;
+    private Weed? _weed;
     private PlantDefinition? _selectedPlant;
     private bool _isEnteringCode;
     private string _generatedCode = "";
@@ -24,6 +25,7 @@ public class BedViewModel : ObservableObject
     public RelayCommand ConfirmCodeCommand { get; }
     public RelayCommand CancelCommand { get; }
     public RelayCommand HarvestCommand { get; }
+    public RelayCommand ClearWeedCommand { get; }
 
     public BedViewModel(MainViewModel game, int number)
     {
@@ -34,6 +36,7 @@ public class BedViewModel : ObservableObject
         ConfirmCodeCommand = new RelayCommand(ConfirmCode);
         CancelCommand = new RelayCommand(Cancel);
         HarvestCommand = new RelayCommand(Harvest);
+        ClearWeedCommand = new RelayCommand(ClearWeed);
     }
 
     public string Title
@@ -56,9 +59,52 @@ public class BedViewModel : ObservableObject
         get { return _plant == null && !_isEnteringCode; }
     }
 
+    public Weed? Weed
+    {
+        get { return _weed; }
+        set
+        {
+            _weed = value;
+            Refresh();
+        }
+    }
+
+    public bool HasWeed
+    {
+        get { return _weed != null; }
+    }
+
+    public string WeedText
+    {
+        get
+        {
+            if (_weed == null) return "";
+            return _weed.Definition.Name + ": прополото " + _weed.DaysCleared + "/" + _weed.Definition.ClearDays;
+        }
+    }
+
+    // Некоторые сорняки не дают собрать урожай, пока их не прополоть
     public bool CanHarvest
     {
-        get { return _plant != null && _plant.IsRipe; }
+        get
+        {
+            if (_plant == null || !_plant.IsRipe) return false;
+            if (_weed != null && _weed.Definition.BlocksHarvest) return false;
+            return true;
+        }
+    }
+
+    public string ClassText
+    {
+        get
+        {
+            if (_plant == null) return "";
+
+            string text = GameData.ClassNames[_plant.Definition.Class];
+            if (_plant.NeighborGrowthReduction > 0) text += ", рост -" + _plant.NeighborGrowthReduction + " (соседи)";
+            if (_plant.NeighborSpoilBonus > 0) text += ", порча +" + _plant.NeighborSpoilBonus + " (цветы)";
+            return text;
+        }
     }
 
     public string PlantName
@@ -155,10 +201,17 @@ public class BedViewModel : ObservableObject
             return;
         }
 
-        _game.UseSeed(SelectedPlant);
-        _plant = new Plant(SelectedPlant);
+        // злаки: есть шанс не потратить семя
+        bool seedSaved = SelectedPlant.Class == PlantClass.Cereal && _game.Random.Next(100) < SelectedPlant.ClassValue;
+        if (!seedSaved)
+        {
+            _game.UseSeed(SelectedPlant);
+        }
+
+        _plant = new Plant(SelectedPlant, _game.CurrentSeason == SelectedPlant.Season);
         IsEnteringCode = false;
-        Message = "";
+        Message = seedSaved ? "Повезло — семя не потратилось!" : "";
+        _game.RecalculateEffects();
         Refresh();
     }
 
@@ -191,7 +244,40 @@ public class BedViewModel : ObservableObject
         // урожай идёт на склад, продать его можно на панели "Склад"
         _game.AddToStorage(item);
 
+        // овощные: есть шанс получить ещё одно такое же растение
+        if (!_plant.IsSpoiled && _plant.Definition.Class == PlantClass.Vegetable
+            && _game.Random.Next(100) < _plant.Definition.ClassValue)
+        {
+            HarvestedItem bonus = new HarvestedItem { PlantName = item.PlantName, Price = item.Price };
+            _game.AddToStorage(bonus);
+            Message = "Повезло — получено ещё одно растение!";
+        }
+
         _plant = null;
+        _game.RecalculateEffects();
+        Refresh();
+    }
+
+    // Прополка вручную: засчитывается один раз в день
+    private void ClearWeed()
+    {
+        if (_weed == null) return;
+
+        if (_weed.LastClearDay == _game.Day)
+        {
+            Message = "Сегодня уже пололи, приходите завтра";
+            return;
+        }
+
+        _weed.LastClearDay = _game.Day;
+        _weed.DaysCleared++;
+
+        if (_weed.DaysCleared >= _weed.Definition.ClearDays)
+        {
+            _weed = null;
+            Message = "Сорняк убран";
+            _game.RecalculateEffects();
+        }
         Refresh();
     }
 
@@ -205,8 +291,11 @@ public class BedViewModel : ObservableObject
         Refresh();
     }
 
-    private void Refresh()
+    public void Refresh()
     {
+        OnPropertyChanged(nameof(HasWeed));
+        OnPropertyChanged(nameof(WeedText));
+        OnPropertyChanged(nameof(ClassText));
         OnPropertyChanged(nameof(Plant));
         OnPropertyChanged(nameof(IsEmpty));
         OnPropertyChanged(nameof(CanChoosePlant));
