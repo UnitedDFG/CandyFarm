@@ -1,22 +1,19 @@
 <Window x:Class="CandyFarm.Views.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:vm="clr-namespace:CandyFarm.ViewModels"
         xmlns:models="clr-namespace:CandyFarm.Models"
         xmlns:controls="clr-namespace:CandyFarm.Views.Controls"
         Title="Candy Farm" Width="1280" Height="720" MinWidth="1280" MinHeight="720">
 
-    <Window.DataContext>
-        <vm:MainViewModel/>
-    </Window.DataContext>
-
     <Window.Resources>
+        <!-- Цвета сезонов -->
         <SolidColorBrush x:Key="BlossomBrush" Color="#FDE6EE"/>
         <SolidColorBrush x:Key="HeatBrush" Color="#FFFBE0"/>
         <SolidColorBrush x:Key="DecayBrush" Color="#FFE0B2"/>
         <SolidColorBrush x:Key="FrostBrush" Color="#E1F5FE"/>
     </Window.Resources>
 
+    <!-- Фон окна меняется в зависимости от сезона -->
     <Window.Style>
         <Style TargetType="Window">
             <Setter Property="Background" Value="{StaticResource BlossomBrush}"/>
@@ -34,14 +31,43 @@
         </Style>
     </Window.Style>
 
-    <StackPanel Margin="20">
-        <controls:DayControl HorizontalAlignment="Left"/>
+    <DockPanel Margin="16">
+        <controls:DayControl DockPanel.Dock="Top" HorizontalAlignment="Left"/>
 
-        <StackPanel Orientation="Horizontal" Margin="0,30,0,0">
-            <controls:BedControl Title="Грядка 1" Width="200" Height="150" Margin="0,0,16,0"/>
-            <controls:BedControl Title="Грядка 2" Width="200" Height="150" Margin="0,0,16,0"/>
-            <controls:BedControl Title="Грядка 3" Width="200" Height="150" Margin="0,0,16,0"/>
-            <controls:BedControl Title="Грядка 4" Width="200" Height="150"/>
-        </StackPanel>
-    </StackPanel>
+        <!-- Сообщение игроку внизу окна -->
+        <TextBlock DockPanel.Dock="Bottom" Text="{Binding Message}" FontSize="16" Foreground="#B71C1C" Margin="0,10,0,0"/>
+
+        <!-- Справа склад, заказы и магазин -->
+        <ScrollViewer DockPanel.Dock="Right" Width="400" Margin="16,16,0,0" VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="0,0,10,0">
+                <controls:StorageControl Margin="0,0,0,10"/>
+                <controls:OrdersControl Margin="0,0,0,10"/>
+                <controls:ShopControl/>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- Улучшения, алхимия и журнал под грядками -->
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,16,0,0">
+            <StackPanel>
+                <ItemsControl ItemsSource="{Binding Beds}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <WrapPanel/>
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <controls:BedControl Width="220" Margin="0,0,16,16"/>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <StackPanel Orientation="Horizontal">
+                    <controls:UpgradesControl Width="300" Margin="0,0,16,0" VerticalAlignment="Top"/>
+                    <controls:AlchemyControl Width="300" Margin="0,0,16,0" VerticalAlignment="Top"/>
+                    <controls:LogControl Width="260" VerticalAlignment="Top"/>
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
 </Window>

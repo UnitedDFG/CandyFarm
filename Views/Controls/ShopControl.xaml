@@ -1,0 +1,26 @@
+﻿<UserControl x:Class="CandyFarm.Views.Controls.ShopControl"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Border Background="White" CornerRadius="8" Padding="10">
+        <StackPanel>
+            <TextBlock Text="Магазин семян (пачка 5 шт.)" FontSize="16" FontWeight="Bold"/>
+            <TextBlock Text="{Binding FestivalText}" Foreground="#D81B60" FontWeight="SemiBold"/>
+            <ItemsControl ItemsSource="{Binding SeedStocks}" Margin="0,6,0,0">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Grid Margin="0,2">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="{Binding Text}" VerticalAlignment="Center"/>
+                            <Button Grid.Column="1" Content="{Binding Price, StringFormat=Купить за {0}}" Padding="8,2"
+                                    Command="{Binding DataContext.BuySeedsCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                    CommandParameter="{Binding Plant}"/>
+                        </Grid>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+    </Border>
+</UserControl>
