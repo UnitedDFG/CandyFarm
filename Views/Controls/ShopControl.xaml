@@ -4,7 +4,8 @@
     <Border Background="White" CornerRadius="8" Padding="10">
         <StackPanel>
             <TextBlock Text="Магазин семян (пачка 5 шт.)" FontSize="16" FontWeight="Bold"/>
-            <ItemsControl ItemsSource="{Binding Plants}" Margin="0,6,0,0">
+            <TextBlock Text="{Binding FestivalText}" Foreground="#D81B60" FontWeight="SemiBold"/>
+            <ItemsControl ItemsSource="{Binding SeedStocks}" Margin="0,6,0,0">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
                         <Grid Margin="0,2">
@@ -12,20 +13,11 @@
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
-                            <TextBlock Grid.Column="0" Text="{Binding Name}" VerticalAlignment="Center"/>
-                            <Button Grid.Column="1" Content="{Binding SeedPrice, StringFormat=Купить за {0}}" Padding="8,2"
+                            <TextBlock Grid.Column="0" Text="{Binding Text}" VerticalAlignment="Center"/>
+                            <Button Grid.Column="1" Content="{Binding Price, StringFormat=Купить за {0}}" Padding="8,2"
                                     Command="{Binding DataContext.BuySeedsCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                    CommandParameter="{Binding}"/>
+                                    CommandParameter="{Binding Plant}"/>
                         </Grid>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
-
-            <TextBlock Text="Ваши семена:" FontWeight="SemiBold" Margin="0,10,0,4"/>
-            <ItemsControl ItemsSource="{Binding SeedStocks}">
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate>
-                        <TextBlock Text="{Binding Text}"/>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>

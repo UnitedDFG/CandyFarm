@@ -46,18 +46,28 @@
             </StackPanel>
         </ScrollViewer>
 
-        <!-- Четыре грядки, у каждой свой BedViewModel -->
-        <ItemsControl ItemsSource="{Binding Beds}" Margin="0,16,0,0">
-            <ItemsControl.ItemsPanel>
-                <ItemsPanelTemplate>
-                    <WrapPanel/>
-                </ItemsPanelTemplate>
-            </ItemsControl.ItemsPanel>
-            <ItemsControl.ItemTemplate>
-                <DataTemplate>
-                    <controls:BedControl Width="220" Margin="0,0,16,16"/>
-                </DataTemplate>
-            </ItemsControl.ItemTemplate>
-        </ItemsControl>
+        <!-- Улучшения, алхимия и журнал под грядками -->
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,16,0,0">
+            <StackPanel>
+                <ItemsControl ItemsSource="{Binding Beds}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <WrapPanel/>
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <controls:BedControl Width="220" Margin="0,0,16,16"/>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <StackPanel Orientation="Horizontal">
+                    <controls:UpgradesControl Width="300" Margin="0,0,16,0" VerticalAlignment="Top"/>
+                    <controls:AlchemyControl Width="300" Margin="0,0,16,0" VerticalAlignment="Top"/>
+                    <controls:LogControl Width="260" VerticalAlignment="Top"/>
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
     </DockPanel>
 </Window>

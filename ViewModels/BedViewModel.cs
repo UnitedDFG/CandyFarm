@@ -178,7 +178,10 @@ public class BedViewModel : ObservableObject
 
         // пинкод - случайные цифры, игрок должен ввести такие же
         GeneratedCode = "";
-        for (int i = 0; i < SelectedPlant.PincodeDigits; i++)
+        int digits = SelectedPlant.PincodeDigits - _game.CodeReduction;
+        if (digits < 1) digits = 1;
+
+        for (int i = 0; i < digits; i++)
         {
             GeneratedCode += _random.Next(0, 10);
         }

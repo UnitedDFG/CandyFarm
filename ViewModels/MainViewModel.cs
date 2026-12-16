@@ -11,25 +11,33 @@ public class MainViewModel : ObservableObject
     private const int DaysInSeason = 20;
     private const int MaxOrders = 3;
     private const int SeedsInPack = 5;
+    private const int FestivalChance = 20;
+    private const int MaxLog = 30;
 
     private readonly IDialogService _dialog;
 
     private int _day = 1;
-    private int _money = 20;
+    private int _money;
     private int _storageCapacity = 5;
     private string _message = "";
     private Season _season = Season.Blossom;
+    private bool _isFestival;
 
     public Random Random { get; set; } = new Random();
 
     // В тестах сорняки можно выключить, чтобы они не появлялись случайно
     public bool WeedsEnabled { get; set; } = true;
 
-    public List<BedViewModel> Beds { get; } = new List<BedViewModel>();
+    public ObservableCollection<BedViewModel> Beds { get; } = new ObservableCollection<BedViewModel>();
     public ObservableCollection<HarvestedItem> Storage { get; } = new ObservableCollection<HarvestedItem>();
     public ObservableCollection<Order> Orders { get; } = new ObservableCollection<Order>();
     public ObservableCollection<SeedStock> SeedStocks { get; } = new ObservableCollection<SeedStock>();
-    public List<PlantDefinition> Plants { get; } = GameData.Plants;
+    public ObservableCollection<Upgrade> Upgrades { get; } = new ObservableCollection<Upgrade>();
+    public ObservableCollection<string> Log { get; } = new ObservableCollection<string>();
+    public List<Recipe> Recipes { get; } = GameData.Recipes;
+
+    // На сколько цифр улучшения сократили пинкод
+    public int CodeReduction { get; private set; }
 
     public int Day
     {
@@ -61,7 +69,11 @@ public class MainViewModel : ObservableObject
     public string Message
     {
         get { return _message; }
-        set { SetProperty(ref _message, value); }
+        set
+        {
+            SetProperty(ref _message, value);
+            if (value != "") AddLog(value);
+        }
     }
 
     public Season CurrentSeason
@@ -72,6 +84,23 @@ public class MainViewModel : ObservableObject
             SetProperty(ref _season, value);
             OnPropertyChanged(nameof(SeasonName));
         }
+    }
+
+    // Фестиваль: на весь сезон семена в магазине вдвое дешевле
+    public bool IsFestival
+    {
+        get { return _isFestival; }
+        set
+        {
+            SetProperty(ref _isFestival, value);
+            OnPropertyChanged(nameof(FestivalText));
+            UpdateSeedPrices();
+        }
+    }
+
+    public string FestivalText
+    {
+        get { return _isFestival ? "Фестиваль! Семена со скидкой 50%" : ""; }
     }
 
     public string SeasonName
@@ -89,6 +118,8 @@ public class MainViewModel : ObservableObject
     public RelayCommand<HarvestedItem> SellCommand { get; }
     public RelayCommand<Order> FulfillOrderCommand { get; }
     public RelayCommand<PlantDefinition> BuySeedsCommand { get; }
+    public RelayCommand<Upgrade> BuyUpgradeCommand { get; }
+    public RelayCommand<Recipe> CraftCommand { get; }
 
     public MainViewModel(IDialogService dialog)
     {
@@ -98,6 +129,8 @@ public class MainViewModel : ObservableObject
         SellCommand = new RelayCommand<HarvestedItem>(Sell);
         FulfillOrderCommand = new RelayCommand<Order>(FulfillOrder);
         BuySeedsCommand = new RelayCommand<PlantDefinition>(BuySeeds);
+        BuyUpgradeCommand = new RelayCommand<Upgrade>(BuyUpgrade);
+        CraftCommand = new RelayCommand<Recipe>(Craft);
 
         for (int i = 1; i <= 4; i++)
         {
@@ -110,6 +143,10 @@ public class MainViewModel : ObservableObject
             SeedStocks.Add(new SeedStock(plant, 0));
         }
         SeedStocks[0].Count = 5;
+
+        Upgrades.Add(new Upgrade("Склад +5 мест", 30, UpgradeKind.BiggerStorage));
+        Upgrades.Add(new Upgrade("Новая грядка", 60, UpgradeKind.NewBed));
+        Upgrades.Add(new Upgrade("Пинкод короче на 1 цифру", 80, UpgradeKind.ShortCode));
 
         RefreshOrders();
     }
@@ -125,8 +162,18 @@ public class MainViewModel : ObservableObject
         }
 
         // каждые 20 дней сезон меняется на следующий
+        Season oldSeason = CurrentSeason;
         int seasonNumber = ((Day - 1) / DaysInSeason) % 4;
         CurrentSeason = (Season)seasonNumber;
+
+        // при смене сезона бывает фестиваль, предыдущий заканчивается
+        if (CurrentSeason != oldSeason)
+        {
+            IsFestival = Random.Next(100) < FestivalChance;
+            if (IsFestival) Message = "Начался фестиваль сезона: " + SeasonName;
+        }
+
+        AddLog("Наступил день " + Day + " (" + SeasonName + ")");
 
         SpawnWeeds();
         RecalculateEffects();
@@ -230,17 +277,32 @@ public class MainViewModel : ObservableObject
         }
     }
 
+    private int GetSeedPrice(PlantDefinition plant)
+    {
+        if (!IsFestival) return plant.SeedPrice;
+        return Math.Max(1, plant.SeedPrice / 2);
+    }
+
+    private void UpdateSeedPrices()
+    {
+        foreach (SeedStock stock in SeedStocks)
+        {
+            stock.Price = GetSeedPrice(stock.Plant);
+        }
+    }
+
     private void BuySeeds(PlantDefinition? plant)
     {
         if (plant == null) return;
 
-        if (Money < plant.SeedPrice)
+        if (Money < GetSeedPrice(plant))
         {
             Message = "Не хватает монет на семена";
             return;
         }
 
-        Money -= plant.SeedPrice;
+        int price = GetSeedPrice(plant);
+        Money -= price;
         foreach (SeedStock stock in SeedStocks)
         {
             if (stock.Plant == plant) stock.Count += SeedsInPack;
@@ -328,5 +390,96 @@ public class MainViewModel : ObservableObject
         Orders.Remove(order);
         OnPropertyChanged(nameof(StorageTitle));
         Message = "Заказ выполнен, награда: " + order.Reward;
+    }
+
+    // ---------- улучшения ----------
+
+    private void BuyUpgrade(Upgrade? upgrade)
+    {
+        if (upgrade == null || upgrade.IsBought) return;
+
+        if (Money < upgrade.Price)
+        {
+            Message = "Не хватает монет на улучшение";
+            return;
+        }
+
+        Money -= upgrade.Price;
+        upgrade.IsBought = true;
+
+        if (upgrade.Kind == UpgradeKind.BiggerStorage)
+        {
+            StorageCapacity += 5;
+        }
+        else if (upgrade.Kind == UpgradeKind.NewBed)
+        {
+            Beds.Add(new BedViewModel(this, Beds.Count + 1));
+            RecalculateEffects();
+        }
+        else if (upgrade.Kind == UpgradeKind.ShortCode)
+        {
+            CodeReduction++;
+        }
+
+        Message = "Куплено улучшение: " + upgrade.Name;
+    }
+
+    // ---------- алхимия ----------
+
+    private void Craft(Recipe? recipe)
+    {
+        if (recipe == null) return;
+
+        // проверяем, что всё нужное есть на складе (гниль не подходит)
+        foreach (RecipeIngredient ingredient in recipe.Ingredients)
+        {
+            if (CountGood(ingredient.PlantName) < ingredient.Count)
+            {
+                Message = "Не хватает ингредиентов: " + ingredient.PlantName;
+                return;
+            }
+        }
+
+        foreach (RecipeIngredient ingredient in recipe.Ingredients)
+        {
+            RemoveFromStorage(ingredient.PlantName, ingredient.Count);
+        }
+
+        Storage.Add(new HarvestedItem { PlantName = recipe.Name, Price = recipe.Price });
+        OnPropertyChanged(nameof(StorageTitle));
+        Message = "Сварено: " + recipe.Name;
+    }
+
+    private int CountGood(string plantName)
+    {
+        int count = 0;
+        foreach (HarvestedItem item in Storage)
+        {
+            if (!item.IsRot && item.PlantName == plantName) count++;
+        }
+        return count;
+    }
+
+    private void RemoveFromStorage(string plantName, int count)
+    {
+        for (int i = 0; i < count; i++)
+        {
+            foreach (HarvestedItem item in Storage)
+            {
+                if (!item.IsRot && item.PlantName == plantName)
+                {
+                    Storage.Remove(item);
+                    break;
+                }
+            }
+        }
+    }
+
+    // ---------- журнал ----------
+
+    private void AddLog(string text)
+    {
+        Log.Insert(0, "День " + Day + ": " + text);
+        if (Log.Count > MaxLog) Log.RemoveAt(Log.Count - 1);
     }
 }

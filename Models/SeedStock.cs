@@ -6,6 +6,7 @@ namespace CandyFarm.Models;
 public class SeedStock : ObservableObject
 {
     private int _count;
+    private int _price;
 
     public PlantDefinition Plant { get; }
 
@@ -19,6 +20,13 @@ public class SeedStock : ObservableObject
         }
     }
 
+    // Текущая цена пачки семян (на фестивале дешевле)
+    public int Price
+    {
+        get { return _price; }
+        set { SetProperty(ref _price, value); }
+    }
+
     public string Text
     {
         get { return Plant.Name + ": " + Count + " шт."; }
@@ -28,5 +36,6 @@ public class SeedStock : ObservableObject
     {
         Plant = plant;
         _count = count;
+        _price = plant.SeedPrice;
     }
 }
