@@ -1,21 +1,50 @@
 ﻿<UserControl x:Class="CandyFarm.Views.Controls.AlchemyControl"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <Border Background="White" CornerRadius="8" Padding="10">
-        <StackPanel>
-            <TextBlock Text="Алхимия" FontSize="16" FontWeight="Bold"/>
-            <ItemsControl ItemsSource="{Binding Recipes}" Margin="0,6,0,0">
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate>
-                        <StackPanel Margin="0,2,0,6">
-                            <TextBlock Text="{Binding Text}" TextWrapping="Wrap"/>
-                            <Button Content="Сварить" Padding="8,2" HorizontalAlignment="Left"
-                                    Command="{Binding DataContext.CraftCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                    CommandParameter="{Binding}"/>
-                        </StackPanel>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
-        </StackPanel>
+    <Border Visibility="{Binding Alchemy.IsVisible, Converter={StaticResource BoolToVis}}" Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrush2}"
+            BorderThickness="1" CornerRadius="8" Padding="4">
+        <Expander IsExpanded="False" Header="Алхимическая лавка">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" MaxHeight="320">
+                <StackPanel Margin="4,8,4,4">
+                    <ItemsControl ItemsSource="{Binding Alchemy.Recipes}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Background="#F3E5F5" CornerRadius="6" Padding="6" Margin="0,3">
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold"/>
+                                        <TextBlock Text="{Binding Description}" FontSize="10" TextWrapping="Wrap" Margin="0,0,0,4"/>
+                                        <TextBlock Text="{Binding BlockReason}" FontSize="10" FontWeight="SemiBold" Foreground="#E65100" TextWrapping="Wrap"/>
+
+                                        <TextBlock Text="Нужно:" FontSize="10" FontStyle="Italic"/>
+                                        <ItemsControl ItemsSource="{Binding Ingredients}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock Text="{Binding Text}" FontSize="10" Margin="8,0,0,0">
+                                                        <TextBlock.Style>
+                                                            <Style TargetType="TextBlock">
+                                                                <Setter Property="Foreground" Value="#2E7D32"/>
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding HasEnough}" Value="False">
+                                                                        <Setter Property="Foreground" Value="#C62828"/>
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </TextBlock.Style>
+                                                    </TextBlock>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+
+                                        <Button Content="Скрафтить" HorizontalAlignment="Left" FontSize="10" Margin="0,6,0,0" IsEnabled="{Binding CanCraft}"
+                                            Command="{Binding DataContext.Alchemy.CraftCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                            CommandParameter="{Binding}"/>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </ScrollViewer>
+        </Expander>
     </Border>
 </UserControl>

@@ -1,0 +1,43 @@
+<UserControl x:Class="CandyFarm.Views.Controls.StatusBarControl"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:CandyFarm.Views.Controls">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis" />
+    </UserControl.Resources>
+    <Border Background="{DynamicResource AccentBrush}" Padding="10,6">
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <StackPanel Orientation="Horizontal" Grid.Column="0" VerticalAlignment="Center">
+                <TextBlock Text="{Binding TotalDay, StringFormat=День {0}}" FontWeight="Bold" Margin="0,0,16,0"/>
+                <TextBlock Text="{Binding PlayTimeText}" Margin="0,0,16,0"/>
+                <TextBlock Margin="0,0,16,0">
+                    <TextBlock.Text>
+                        <MultiBinding StringFormat="{}{0} ({1}/{2}), год {3}">
+                            <Binding Path="CurrentSeasonName"/>
+                            <Binding Path="DayInSeason"/>
+                            <Binding Path="DaysPerSeason"/>
+                            <Binding Path="YearNumber"/>
+                        </MultiBinding>
+                    </TextBlock.Text>
+                </TextBlock>
+                <TextBlock Text="{Binding FestivalBanner}" Foreground="#B71C1C" FontWeight="Bold" Margin="0,0,16,0"/>
+                <TextBlock FontWeight="Bold">
+                    <TextBlock.Text>
+                        <MultiBinding StringFormat="{}{0:0.##} / {1:0.##} монет">
+                            <Binding Path="Currency"/>
+                            <Binding Path="WinGoal"/>
+                        </MultiBinding>
+                    </TextBlock.Text>
+                </TextBlock>
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Grid.Column="1">
+                <local:PondControl DataContext="{Binding Pond}" VerticalAlignment="Center"/>
+                <Button Content="Спать (новый день)" Command="{Binding SleepCommand}"/>
+            </StackPanel>
+        </Grid>
+    </Border>
+</UserControl>

@@ -1,27 +1,28 @@
 ﻿<UserControl x:Class="CandyFarm.Views.Controls.StorageControl"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <Border Background="White" CornerRadius="8" Padding="10">
-        <StackPanel>
-            <TextBlock Text="{Binding StorageTitle}" FontSize="16" FontWeight="Bold"/>
-            <ItemsControl ItemsSource="{Binding Storage}" Margin="0,6,0,0">
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate>
-                        <Grid Margin="0,2">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Grid.Column="0" Text="{Binding DisplayName}" VerticalAlignment="Center"/>
-                            <TextBlock Grid.Column="1" Text="{Binding PriceText}" VerticalAlignment="Center" Margin="8,0"/>
-                            <Button Grid.Column="2" Content="Продать" Padding="8,2"
-                                    Command="{Binding DataContext.SellCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                    CommandParameter="{Binding}"/>
-                        </Grid>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
-        </StackPanel>
+    <Border Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrush2}" BorderThickness="1" CornerRadius="8" Padding="4">
+        <Expander Header="{Binding StorageTitle}" IsExpanded="True">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" MaxHeight="260">
+                <ListBox ItemsSource="{Binding Storage}" Margin="4,8,4,4" BorderThickness="0" Background="Transparent">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <Grid Margin="0,2">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="{Binding DisplayName}" VerticalAlignment="Center"/>
+                                <TextBlock Grid.Column="1" Text="{Binding Price, StringFormat={}{0:0.##} мон.}" VerticalAlignment="Center" Margin="6,0"/>
+                                <Button Grid.Column="2" Content="Продать" FontSize="10"
+                                        Command="{Binding DataContext.SellCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                        CommandParameter="{Binding}"/>
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </ScrollViewer>
+        </Expander>
     </Border>
 </UserControl>

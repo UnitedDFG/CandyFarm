@@ -2,9 +2,9 @@ using System.Windows.Controls;
 
 namespace CandyFarm.Views.Controls;
 
-public partial class DayControl : UserControl
+public partial class MarketBoardControl : UserControl
 {
-    public DayControl()
+    public MarketBoardControl()
     {
         InitializeComponent();
     }

@@ -1,48 +1,65 @@
 <UserControl x:Class="CandyFarm.Views.Controls.BedControl"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <UserControl.Resources>
-        <BooleanToVisibilityConverter x:Key="BoolToVis"/>
-    </UserControl.Resources>
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:local="clr-namespace:CandyFarm.Views.Controls"
+             mc:Ignorable="d" d:DesignWidth="180" d:DesignHeight="160">
+    <Border Style="{StaticResource BedBorderStyle}" BorderBrush="#6D4C41" BorderThickness="2" CornerRadius="10"
+            Padding="8" Margin="4" MinWidth="170" MinHeight="150">
+        <Grid>
+            <StackPanel>
+                <TextBlock Text="{Binding Title}" FontWeight="Bold" FontSize="13" HorizontalAlignment="Center"/>
+                <TextBlock Text="{Binding FestivalLabel}" FontSize="10" FontStyle="Italic" HorizontalAlignment="Center"
+                           Visibility="{Binding IsFestivalBed, Converter={StaticResource BoolToVis}}"/>
 
-    <Border Background="#D7B48F" BorderBrush="#6D4C41" BorderThickness="2" CornerRadius="10" Padding="10">
-        <StackPanel>
-            <TextBlock Text="{Binding Title}" FontSize="18" FontWeight="Bold" HorizontalAlignment="Center"/>
+                <!-- Растение только что съедено сорняком — грядку нельзя занять, пока не нажали "Ок" -->
+                <StackPanel Margin="0,8,0,0" Visibility="{Binding HasPendingMessage, Converter={StaticResource BoolToVis}}">
+                    <TextBlock Text="{Binding PendingMessage}" FontSize="11" FontWeight="SemiBold" TextWrapping="Wrap"
+                               TextAlignment="Center" Foreground="#B71C1C"/>
+                    <Button Content="Ок" Command="{Binding AcknowledgeCommand}" Margin="0,6,0,0"/>
+                </StackPanel>
 
-            <!-- Пустая грядка: выбор растения -->
-            <StackPanel Visibility="{Binding CanChoosePlant, Converter={StaticResource BoolToVis}}" Margin="0,10,0,0">
-                <ComboBox ItemsSource="{Binding Plants}" SelectedItem="{Binding SelectedPlant}" DisplayMemberPath="Name"/>
-                <Button Content="Посадить" Command="{Binding PlantCommand}" Margin="0,6,0,0"/>
+                <!-- Пустая грядка: выбор растения -->
+                <StackPanel Visibility="{Binding ShowEmptyPanel, Converter={StaticResource BoolToVis}}">
+                    <ComboBox ItemsSource="{Binding PlantOptions}" SelectedItem="{Binding SelectedPlant}"
+                              DisplayMemberPath="Display" Margin="0,6,0,4"/>
+                    <Button Content="Посадить" Command="{Binding PlantCommand}"/>
+                </StackPanel>
+
+                <!-- Занятая грядка -->
+                <StackPanel Visibility="{Binding HasPlant, Converter={StaticResource BoolToVis}}">
+                    <TextBlock Text="{Binding PlantName}" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,4,0,0" TextWrapping="Wrap"/>
+                    <TextBlock Text="{Binding ClassText}" FontSize="10" FontStyle="Italic" HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center"/>
+                    <TextBlock Text="{Binding ProgressText}" FontSize="11" HorizontalAlignment="Center"/>
+                    <Button Content="Собрать" Command="{Binding HarvestCommand}" IsEnabled="{Binding CanHarvest}" Margin="0,6,0,0"/>
+                </StackPanel>
+
+                <TextBlock Text="{Binding ProtectionText}" FontSize="10" Foreground="#2E7D32" TextWrapping="Wrap"
+                           HorizontalAlignment="Center" Margin="0,4,0,0"
+                           Visibility="{Binding HasProtection, Converter={StaticResource BoolToVis}}"/>
+
+                <!-- Единый список действий на грядке: удобрения, все виды отравы, полив из пруда -->
+                <StackPanel Margin="0,4,0,0" Visibility="{Binding HasActions, Converter={StaticResource BoolToVis}}">
+                    <ComboBox ItemsSource="{Binding Actions}" SelectedItem="{Binding SelectedAction}"
+                              DisplayMemberPath="Display" FontSize="10" Margin="0,0,0,2"/>
+                    <Button Content="Применить" FontSize="10" Command="{Binding ApplyActionCommand}"/>
+                </StackPanel>
+
+                <!-- Сорняк -->
+                <Border Background="#FFCDD2" CornerRadius="6" Padding="4" Margin="0,6,0,0"
+                        Visibility="{Binding HasWeed, Converter={StaticResource BoolToVis}}">
+                    <StackPanel>
+                        <TextBlock Text="{Binding WeedText}" FontSize="11" TextWrapping="Wrap" Foreground="#B71C1C"/>
+                        <Button Content="{Binding ClearWeedText}" FontSize="10"
+                                Command="{Binding ClearWeedCommand}" IsEnabled="{Binding CanClearWeed}"/>
+                    </StackPanel>
+                </Border>
             </StackPanel>
 
-            <!-- Ввод пинкода -->
-            <StackPanel Visibility="{Binding IsEnteringCode, Converter={StaticResource BoolToVis}}" Margin="0,10,0,0">
-                <TextBlock Text="Введите пинкод:"/>
-                <TextBlock Text="{Binding GeneratedCode}" FontSize="22" FontWeight="Bold" Foreground="#D84315"/>
-                <TextBox Text="{Binding EnteredCode, UpdateSourceTrigger=PropertyChanged}" FontSize="16"/>
-                <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
-                    <Button Content="Подтвердить" Command="{Binding ConfirmCodeCommand}" Margin="0,0,6,0"/>
-                    <Button Content="Отмена" Command="{Binding CancelCommand}"/>
-                </StackPanel>
-            </StackPanel>
-
-            <!-- Растение растёт -->
-            <TextBlock Text="{Binding PlantName}" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,10,0,0"/>
-            <TextBlock Text="{Binding ClassText}" FontSize="11" FontStyle="Italic" HorizontalAlignment="Center" TextWrapping="Wrap"/>
-            <TextBlock Text="{Binding StatusText}" HorizontalAlignment="Center"/>
-            <Button Content="Собрать" Command="{Binding HarvestCommand}" Margin="0,6,0,0"
-                    Visibility="{Binding CanHarvest, Converter={StaticResource BoolToVis}}"/>
-
-            <!-- Сорняк на грядке -->
-            <Border Background="#FFCDD2" CornerRadius="6" Padding="6" Margin="0,8,0,0"
-                    Visibility="{Binding HasWeed, Converter={StaticResource BoolToVis}}">
-                <StackPanel>
-                    <TextBlock Text="{Binding WeedText}" Foreground="#B71C1C" TextWrapping="Wrap"/>
-                    <Button Content="Прополоть" Command="{Binding ClearWeedCommand}" Margin="0,4,0,0"/>
-                </StackPanel>
-            </Border>
-
-            <TextBlock Text="{Binding Message}" Foreground="#B71C1C" TextWrapping="Wrap" Margin="0,6,0,0"/>
-        </StackPanel>
+            <Popup IsOpen="{Binding IsPincodeOpen}" Placement="Center" StaysOpen="True">
+                <local:PincodeControl/>
+            </Popup>
+        </Grid>
     </Border>
 </UserControl>

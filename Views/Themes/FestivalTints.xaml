@@ -1,0 +1,40 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- Цвета фестивальных грядок и карточек: выбираются по названию сезона из FestivalSeasonKey -->
+    <Style x:Key="BedBorderStyle" TargetType="Border">
+        <Setter Property="Background" Value="#D7B48F"/>
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding FestivalSeasonKey}" Value="Blossom">
+                <Setter Property="Background" Value="#FDE6EE"/>
+            </DataTrigger>
+            <DataTrigger Binding="{Binding FestivalSeasonKey}" Value="Heat">
+                <Setter Property="Background" Value="#FFFBE0"/>
+            </DataTrigger>
+            <DataTrigger Binding="{Binding FestivalSeasonKey}" Value="Decay">
+                <Setter Property="Background" Value="#FFE0B2"/>
+            </DataTrigger>
+            <DataTrigger Binding="{Binding FestivalSeasonKey}" Value="Frost">
+                <Setter Property="Background" Value="#E1F5FE"/>
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+
+    <Style x:Key="FestivalCardStyle" TargetType="Border">
+        <Setter Property="Background" Value="#FCE4EC"/>
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding FestivalSeasonKey}" Value="Blossom">
+                <Setter Property="Background" Value="#FDE6EE"/>
+            </DataTrigger>
+            <DataTrigger Binding="{Binding FestivalSeasonKey}" Value="Heat">
+                <Setter Property="Background" Value="#FFFBE0"/>
+            </DataTrigger>
+            <DataTrigger Binding="{Binding FestivalSeasonKey}" Value="Decay">
+                <Setter Property="Background" Value="#FFE0B2"/>
+            </DataTrigger>
+            <DataTrigger Binding="{Binding FestivalSeasonKey}" Value="Frost">
+                <Setter Property="Background" Value="#E1F5FE"/>
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+</ResourceDictionary>

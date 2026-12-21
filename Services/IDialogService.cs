@@ -1,7 +1,16 @@
-﻿namespace CandyFarm.Services;
+﻿using CandyFarm.ViewModels;
 
+namespace CandyFarm.Services;
+
+// Всё, что ViewModel хочет показать пользователю, идёт через этот интерфейс,
+// поэтому ViewModel ничего не знает про окна WPF
 public interface IDialogService
 {
-    // Показывает вопрос с кнопками "Да" и "Нет". Возвращает true, если нажали "Да"
-    bool Ask(string title, string text);
+    bool AskYesNo(string title, string message, string yesText = "Да", string noText = "Нет");
+    void ShowInfo(string title, string message);
+    void ShowInfoLater(string title, string message);
+    string? AskSavePath();
+    string? AskOpenPath();
+    void ShowResults(ResultsViewModel results);
+    void ShowReference(ReferenceViewModel reference);
 }

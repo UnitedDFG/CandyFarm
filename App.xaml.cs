@@ -12,7 +12,7 @@ public partial class App : Application
         base.OnStartup(e);
 
         // ViewModel создаём здесь и отдаём окну как DataContext
-        MainViewModel viewModel = new MainViewModel(new DialogService());
+        MainViewModel viewModel = new MainViewModel(new WpfDialogService());
         MainWindow window = new MainWindow();
         window.DataContext = viewModel;
         window.Show();

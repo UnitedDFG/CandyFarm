@@ -1,309 +1,363 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.Collections.Specialized;
+using System.ComponentModel;
+using System.Linq;
+using System.Windows.Input;
 using CandyFarm.Models;
-using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
+using CandyFarm.Services;
 
 namespace CandyFarm.ViewModels;
 
-public class BedViewModel : ObservableObject
+// ViewModel одной грядки: всё, что раньше делал код в BedControl.xaml.cs
+public class BedViewModel : ViewModelBase, IDisposable
 {
     private readonly MainViewModel _game;
-    private readonly Random _random = new Random();
+    private readonly IDialogService _dialog;
+    private readonly List<SeedStock> _watchedSeeds = new();
+    private readonly List<ConsumableStock> _watchedConsumables = new();
+    private PlantInstance? _watchedPlant;
+    private WeedInstance? _watchedWeed;
 
-    private Plant? _plant;
-    private Weed? _weed;
-    private PlantDefinition? _selectedPlant;
-    private bool _isEnteringCode;
-    private string _generatedCode = "";
-    private string _enteredCode = "";
-    private string _message = "";
+    public BedSlot Slot { get; }
 
-    public int Number { get; }
+    public ObservableCollection<PlantSeedOption> PlantOptions { get; } = new();
 
-    public List<PlantDefinition> Plants { get; } = GameData.Plants;
+    public ICommand PlantCommand { get; }
+    public ICommand ConfirmPincodeCommand { get; }
+    public ICommand CancelPincodeCommand { get; }
+    public ICommand HarvestCommand { get; }
+    public ICommand ClearWeedCommand { get; }
+    public ICommand ApplyActionCommand { get; }
+    public ICommand AcknowledgeCommand { get; }
 
-    public RelayCommand PlantCommand { get; }
-    public RelayCommand ConfirmCodeCommand { get; }
-    public RelayCommand CancelCommand { get; }
-    public RelayCommand HarvestCommand { get; }
-    public RelayCommand ClearWeedCommand { get; }
-
-    public BedViewModel(MainViewModel game, int number)
+    public BedViewModel(MainViewModel game, IDialogService dialog, BedSlot slot)
     {
         _game = game;
-        Number = number;
+        _dialog = dialog;
+        Slot = slot;
 
-        PlantCommand = new RelayCommand(StartPlanting);
-        ConfirmCodeCommand = new RelayCommand(ConfirmCode);
-        CancelCommand = new RelayCommand(Cancel);
-        HarvestCommand = new RelayCommand(Harvest);
-        ClearWeedCommand = new RelayCommand(ClearWeed);
+        PlantCommand = new RelayCommand(_ => StartPlanting());
+        ConfirmPincodeCommand = new RelayCommand(_ => ConfirmPincode());
+        CancelPincodeCommand = new RelayCommand(_ => IsPincodeOpen = false);
+        HarvestCommand = new RelayCommand(_ => { _game.Harvest(Slot); Refresh(); });
+        ClearWeedCommand = new RelayCommand(_ => { _game.ClearWeedByHand(Slot); Refresh(); });
+        ApplyActionCommand = new RelayCommand(_ => ApplyAction());
+        AcknowledgeCommand = new RelayCommand(_ => { _game.AcknowledgeMessage(Slot); Refresh(); });
+
+        Slot.PropertyChanged += Slot_PropertyChanged;
+        _game.PropertyChanged += Game_PropertyChanged;
+        _game.SeedStocks.CollectionChanged += SeedStocks_Changed;
+        _game.Consumables.CollectionChanged += Consumables_Changed;
+
+        WatchSeedStocks();
+        WatchConsumables();
+        RefreshPlantOptions();
+        Refresh();
     }
 
-    public string Title
+    public void Dispose()
     {
-        get { return "Грядка " + Number; }
+        Slot.PropertyChanged -= Slot_PropertyChanged;
+        _game.PropertyChanged -= Game_PropertyChanged;
+        _game.SeedStocks.CollectionChanged -= SeedStocks_Changed;
+        _game.Consumables.CollectionChanged -= Consumables_Changed;
+        foreach (var s in _watchedSeeds) s.PropertyChanged -= SeedStock_Changed;
+        foreach (var c in _watchedConsumables) c.PropertyChanged -= Consumable_Changed;
+        if (_watchedPlant != null) _watchedPlant.PropertyChanged -= Plant_Changed;
+        if (_watchedWeed != null) _watchedWeed.PropertyChanged -= Weed_Changed;
     }
 
-    public Plant? Plant
-    {
-        get { return _plant; }
-    }
+    // ---------- Заголовок и цвет ----------
+    public string Title => $"Грядка {Slot.Index + 1}";
 
-    public bool IsEmpty
+    private Season? FestivalSeason => Slot.SpecialSeasonBed switch
     {
-        get { return _plant == null; }
-    }
+        FestivalType.Balloons => Season.Blossom,
+        FestivalType.Solstice => Season.Heat,
+        FestivalType.FoodBattle => Season.Decay,
+        FestivalType.YearBirth => Season.Frost,
+        _ => null
+    };
 
-    public bool CanChoosePlant
-    {
-        get { return _plant == null && !_isEnteringCode; }
-    }
+    // Строка с названием сезона для фестивальной грядки ("" для обычной): по ней XAML выбирает цвет
+    public string FestivalSeasonKey => FestivalSeason?.ToString() ?? "";
+    public bool IsFestivalBed => FestivalSeason != null;
+    public string FestivalLabel => FestivalSeason == null ? "" : $"({GameData.SeasonNames[FestivalSeason.Value]})";
 
-    public Weed? Weed
-    {
-        get { return _weed; }
-        set
-        {
-            _weed = value;
-            Refresh();
-        }
-    }
+    // ---------- Сообщение "растение съедено" ----------
+    public bool HasPendingMessage => Slot.PendingMessage != null;
+    public string PendingMessage => Slot.PendingMessage ?? "";
 
-    public bool HasWeed
-    {
-        get { return _weed != null; }
-    }
-
-    public string WeedText
-    {
-        get
-        {
-            if (_weed == null) return "";
-            return _weed.Definition.Name + ": прополото " + _weed.DaysCleared + "/" + _weed.Definition.ClearDays;
-        }
-    }
-
-    // Некоторые сорняки не дают собрать урожай, пока их не прополоть
-    public bool CanHarvest
-    {
-        get
-        {
-            if (_plant == null || !_plant.IsRipe) return false;
-            if (_weed != null && _weed.Definition.BlocksHarvest) return false;
-            return true;
-        }
-    }
+    // ---------- Пустая / занятая грядка ----------
+    public bool ShowEmptyPanel => Slot.Plant == null && !HasPendingMessage;
+    public bool HasPlant => Slot.Plant != null;
+    public string PlantName => Slot.Plant?.Definition.Name ?? "";
+    public string ProgressText => Slot.Plant?.ProgressText ?? "";
 
     public string ClassText
     {
         get
         {
-            if (_plant == null) return "";
-
-            string text = GameData.ClassNames[_plant.Definition.Class];
-            if (_plant.NeighborGrowthReduction > 0) text += ", рост -" + _plant.NeighborGrowthReduction + " (соседи)";
-            if (_plant.NeighborSpoilBonus > 0) text += ", порча +" + _plant.NeighborSpoilBonus + " (цветы)";
+            var plant = Slot.Plant;
+            if (plant == null) return "";
+            var text = GameData.PlantClassNames[plant.Definition.Class];
+            if (plant.NeighborGrowthReduction > 0) text += $" · рост −{plant.NeighborGrowthReduction} (соседи)";
+            if (plant.NeighborSpoilBonus > 0) text += $" · порча +{plant.NeighborSpoilBonus} (цветы)";
             return text;
         }
     }
 
-    public string PlantName
+    public bool CanHarvest =>
+        Slot.Plant != null && Slot.Plant.IsMature && Slot.Weed?.Definition.HasEffect(WeedEffectType.BlockHarvest) != true;
+
+    // ---------- Выбор растения ----------
+    private PlantSeedOption? _selectedPlant;
+    public PlantSeedOption? SelectedPlant
     {
-        get { return _plant == null ? "" : _plant.Definition.Name; }
+        get => _selectedPlant;
+        set => Set(ref _selectedPlant, value);
     }
 
-    public string StatusText
+    // ---------- Сорняк и защита ----------
+    public bool HasWeed => Slot.Weed != null;
+
+    public string WeedText => Slot.Weed == null ? "" :
+        $"{Slot.Weed.Definition.Name} — очищено {Slot.Weed.HandDaysDone}/{Slot.Weed.Definition.HandClearDays} дн.";
+
+    public bool CanClearWeed => Slot.Weed != null && Slot.Weed.LastHandClearDay != _game.TotalDay;
+
+    public string ClearWeedText => CanClearWeed
+        ? "Чистить вручную (засчитается как 1 день)"
+        : "Сегодня уже чистили — приходите завтра";
+
+    public bool HasProtection => !string.IsNullOrEmpty(Slot.PoisonSummary);
+    public string ProtectionText => HasProtection ? $"🛡 {Slot.PoisonSummary}" : "";
+
+    // ---------- Действия на грядке: удобрения, отрава, полив ----------
+    private List<BedActionOption> _actions = new();
+    public List<BedActionOption> Actions
     {
-        get
-        {
-            if (_plant == null) return "Пусто";
-            if (_plant.IsSpoiled) return "Сгнило!";
-            if (_plant.IsRipe) return "Созрело (порча " + _plant.DaysSpoiling + "/" + _plant.Definition.SpoilDays + ")";
-            return "Растёт " + _plant.DaysGrown + "/" + _plant.Definition.GrowthDays;
-        }
+        get => _actions;
+        private set { _actions = value; Raise(); Raise(nameof(HasActions)); }
     }
 
-    public PlantDefinition? SelectedPlant
+    public bool HasActions => _actions.Count > 0 && !HasPendingMessage;
+
+    private BedActionOption? _selectedAction;
+    public BedActionOption? SelectedAction
     {
-        get { return _selectedPlant; }
-        set { SetProperty(ref _selectedPlant, value); }
+        get => _selectedAction;
+        set => Set(ref _selectedAction, value);
     }
 
-    public bool IsEnteringCode
-    {
-        get { return _isEnteringCode; }
-        set
-        {
-            SetProperty(ref _isEnteringCode, value);
-            OnPropertyChanged(nameof(CanChoosePlant));
-        }
-    }
+    // ---------- Пинкод ----------
+    private bool _isPincodeOpen;
+    public bool IsPincodeOpen { get => _isPincodeOpen; set => Set(ref _isPincodeOpen, value); }
 
-    public string GeneratedCode
-    {
-        get { return _generatedCode; }
-        set { SetProperty(ref _generatedCode, value); }
-    }
+    private string _generatedCode = "";
+    public string GeneratedCode { get => _generatedCode; private set => Set(ref _generatedCode, value); }
 
+    private string _enteredCode = "";
     public string EnteredCode
     {
-        get { return _enteredCode; }
-        set { SetProperty(ref _enteredCode, value); }
+        get => _enteredCode;
+        set
+        {
+            // можно вводить только цифры
+            var digits = new string((value ?? "").Where(char.IsDigit).ToArray());
+            _enteredCode = digits;
+            Raise();
+        }
     }
 
-    public string Message
+    private string _pincodeError = "";
+    public string PincodeError
     {
-        get { return _message; }
-        set { SetProperty(ref _message, value); }
+        get => _pincodeError;
+        private set { if (Set(ref _pincodeError, value)) Raise(nameof(HasPincodeError)); }
     }
+    public bool HasPincodeError => _pincodeError != "";
 
     private void StartPlanting()
     {
-        if (_plant != null)
-        {
-            return;
-        }
-
         if (SelectedPlant == null)
         {
-            Message = "Сначала выберите растение";
+            _dialog.ShowInfo("Посадка", "Сначала выберите растение из списка.");
             return;
         }
 
-        if (_game.GetSeedCount(SelectedPlant) <= 0)
+        var def = SelectedPlant.Definition;
+        int digits = _game.EffectivePincodeDigits(def);
+        if (digits == 0)
         {
-            Message = "Нет семян, купите их в магазине";
+            // Пинкод 0 — растение садится сразу
+            _game.TryPlant(Slot, def, "", "");
+            Refresh();
             return;
         }
 
-        // пинкод - случайные цифры, игрок должен ввести такие же
-        GeneratedCode = "";
-        int digits = SelectedPlant.PincodeDigits - _game.CodeReduction;
-        if (digits < 1) digits = 1;
-
-        for (int i = 0; i < digits; i++)
-        {
-            GeneratedCode += _random.Next(0, 10);
-        }
-
+        GeneratedCode = _game.GeneratePincode(digits);
         EnteredCode = "";
-        Message = "";
-        IsEnteringCode = true;
+        PincodeError = "";
+        IsPincodeOpen = true;
     }
 
-    private void ConfirmCode()
+    private void ConfirmPincode()
     {
-        if (SelectedPlant == null)
-        {
-            return;
-        }
+        if (SelectedPlant == null) { IsPincodeOpen = false; return; }
 
         if (EnteredCode != GeneratedCode)
         {
-            Message = "Пинкод неверный, попробуйте снова";
+            PincodeError = "Пинкод неверный, попробуйте снова.";
             return;
         }
 
-        // злаки: есть шанс не потратить семя
-        bool seedSaved = SelectedPlant.Class == PlantClass.Cereal && _game.Random.Next(100) < SelectedPlant.ClassValue;
-        if (!seedSaved)
-        {
-            _game.UseSeed(SelectedPlant);
-        }
-
-        _plant = new Plant(SelectedPlant, _game.CurrentSeason == SelectedPlant.Season);
-        IsEnteringCode = false;
-        Message = seedSaved ? "Повезло — семя не потратилось!" : "";
-        _game.RecalculateEffects();
+        _game.TryPlant(Slot, SelectedPlant.Definition, GeneratedCode, EnteredCode);
+        IsPincodeOpen = false;
         Refresh();
     }
 
-    private void Cancel()
+    private void ApplyAction()
     {
-        IsEnteringCode = false;
-        Message = "";
-    }
-
-    private void Harvest()
-    {
-        if (_plant == null || !_plant.IsRipe)
+        if (SelectedAction == null)
         {
+            _dialog.ShowInfo("Действие", "Сначала выберите действие из списка.");
             return;
         }
 
-        HarvestedItem item = new HarvestedItem();
-        item.PlantName = _plant.Definition.Name;
-
-        if (_plant.IsSpoiled)
-        {
-            item.IsRot = true;
-            item.Price = 0;
-        }
-        else
-        {
-            item.Price = _plant.Definition.BasePrice;
-        }
-
-        // урожай идёт на склад, продать его можно на панели "Склад"
-        _game.AddToStorage(item);
-
-        // овощные: есть шанс получить ещё одно такое же растение
-        if (!_plant.IsSpoiled && _plant.Definition.Class == PlantClass.Vegetable
-            && _game.Random.Next(100) < _plant.Definition.ClassValue)
-        {
-            HarvestedItem bonus = new HarvestedItem { PlantName = item.PlantName, Price = item.Price };
-            _game.AddToStorage(bonus);
-            Message = "Повезло — получено ещё одно растение!";
-        }
-
-        _plant = null;
-        _game.RecalculateEffects();
+        if (SelectedAction.IsPondWater) _game.WaterPlant(Slot);
+        else _game.UseConsumable(Slot, SelectedAction.Name);
         Refresh();
     }
 
-    // Прополка вручную: засчитывается один раз в день
-    private void ClearWeed()
+    // ---------- Обновление ----------
+    private void Slot_PropertyChanged(object? sender, PropertyChangedEventArgs e) => Refresh();
+    private void Plant_Changed(object? sender, PropertyChangedEventArgs e) => Refresh();
+    private void Weed_Changed(object? sender, PropertyChangedEventArgs e) => Refresh();
+
+    private void Game_PropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (_weed == null) return;
-
-        if (_weed.LastClearDay == _game.Day)
-        {
-            Message = "Сегодня уже пололи, приходите завтра";
-            return;
-        }
-
-        _weed.LastClearDay = _game.Day;
-        _weed.DaysCleared++;
-
-        if (_weed.DaysCleared >= _weed.Definition.ClearDays)
-        {
-            _weed = null;
-            Message = "Сорняк убран";
-            _game.RecalculateEffects();
-        }
-        Refresh();
-    }
-
-    // вызывается из MainViewModel, когда наступает новый день
-    public void NextDay()
-    {
-        if (_plant != null)
-        {
-            _plant.NextDay();
-        }
-        Refresh();
+        // новый день сбрасывает "один раз в день" для прополки и удобрения
+        if (e.PropertyName is nameof(MainViewModel.TotalDay) or nameof(MainViewModel.PondAvailable)) Refresh();
     }
 
     public void Refresh()
     {
-        OnPropertyChanged(nameof(HasWeed));
-        OnPropertyChanged(nameof(WeedText));
-        OnPropertyChanged(nameof(ClassText));
-        OnPropertyChanged(nameof(Plant));
-        OnPropertyChanged(nameof(IsEmpty));
-        OnPropertyChanged(nameof(CanChoosePlant));
-        OnPropertyChanged(nameof(CanHarvest));
-        OnPropertyChanged(nameof(PlantName));
-        OnPropertyChanged(nameof(StatusText));
+        if (_watchedPlant != Slot.Plant)
+        {
+            if (_watchedPlant != null) _watchedPlant.PropertyChanged -= Plant_Changed;
+            _watchedPlant = Slot.Plant;
+            if (_watchedPlant != null) _watchedPlant.PropertyChanged += Plant_Changed;
+        }
+        if (_watchedWeed != Slot.Weed)
+        {
+            if (_watchedWeed != null) _watchedWeed.PropertyChanged -= Weed_Changed;
+            _watchedWeed = Slot.Weed;
+            if (_watchedWeed != null) _watchedWeed.PropertyChanged += Weed_Changed;
+        }
+
+        Raise(nameof(Title));
+        Raise(nameof(FestivalSeasonKey));
+        Raise(nameof(IsFestivalBed));
+        Raise(nameof(FestivalLabel));
+        Raise(nameof(HasPendingMessage));
+        Raise(nameof(PendingMessage));
+        Raise(nameof(ShowEmptyPanel));
+        Raise(nameof(HasPlant));
+        Raise(nameof(PlantName));
+        Raise(nameof(ProgressText));
+        Raise(nameof(ClassText));
+        Raise(nameof(CanHarvest));
+        Raise(nameof(HasWeed));
+        Raise(nameof(WeedText));
+        Raise(nameof(CanClearWeed));
+        Raise(nameof(ClearWeedText));
+        Raise(nameof(HasProtection));
+        Raise(nameof(ProtectionText));
+        RefreshActions();
     }
+
+    private void RefreshActions()
+    {
+        var options = _game.Consumables
+            .Where(c => c.Count > 0 && IsConsumableEligible(c.Name))
+            .Select(c => new BedActionOption { Name = c.Name, Display = $"{c.Name} (x{c.Count})" })
+            .ToList();
+
+        if (_game.PondAvailable && Slot.Plant != null && !Slot.Plant.IsMature)
+            options.Add(new BedActionOption { Name = "__PondWater__", Display = "Полить из пруда (−1 день роста)", IsPondWater = true });
+
+        var previous = SelectedAction?.Name;
+        Actions = options;
+        SelectedAction = options.FirstOrDefault(o => o.Name == previous) ?? options.FirstOrDefault();
+        Raise(nameof(HasActions));
+    }
+
+    private bool IsConsumableEligible(string name)
+    {
+        if (name is "Удобрение" or "Хорошее удобрение")
+        {
+            if (Slot.Plant == null || Slot.Plant.IsMature) return false;      // только пока растение растёт
+            if (Slot.Plant.LastFertilizedDay == _game.TotalDay) return false; // не чаще раза в день
+        }
+        return true;
+    }
+
+    // ---------- Синхронизация списка семян и зелий ----------
+    private void SeedStocks_Changed(object? sender, NotifyCollectionChangedEventArgs e)
+    {
+        WatchSeedStocks();
+        RefreshPlantOptions();
+    }
+
+    private void WatchSeedStocks()
+    {
+        foreach (var s in _watchedSeeds) s.PropertyChanged -= SeedStock_Changed;
+        _watchedSeeds.Clear();
+        foreach (var s in _game.SeedStocks)
+        {
+            s.PropertyChanged += SeedStock_Changed;
+            _watchedSeeds.Add(s);
+        }
+    }
+
+    private void SeedStock_Changed(object? sender, PropertyChangedEventArgs e) => RefreshPlantOptions();
+
+    private void RefreshPlantOptions()
+    {
+        foreach (var stock in _game.SeedStocks)
+        {
+            var existing = PlantOptions.FirstOrDefault(o => ReferenceEquals(o.Definition, stock.Definition));
+            if (stock.Count > 0)
+            {
+                if (existing == null) PlantOptions.Add(new PlantSeedOption(stock.Definition, stock.Count));
+                else existing.Count = stock.Count;
+            }
+            else if (existing != null)
+            {
+                PlantOptions.Remove(existing);
+            }
+        }
+    }
+
+    private void Consumables_Changed(object? sender, NotifyCollectionChangedEventArgs e)
+    {
+        WatchConsumables();
+        RefreshActions();
+    }
+
+    private void WatchConsumables()
+    {
+        foreach (var c in _watchedConsumables) c.PropertyChanged -= Consumable_Changed;
+        _watchedConsumables.Clear();
+        foreach (var c in _game.Consumables)
+        {
+            c.PropertyChanged += Consumable_Changed;
+            _watchedConsumables.Add(c);
+        }
+    }
+
+    private void Consumable_Changed(object? sender, PropertyChangedEventArgs e) => RefreshActions();
 }
