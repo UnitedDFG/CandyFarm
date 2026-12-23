@@ -9,16 +9,15 @@ public class WeedDefinition
     public required int HandClearDays { get; init; }
     public int Magnitude { get; init; } = 1; // сила эффекта (дни порчи / уменьшение цены / дни роста)
 
-    /// <summary>Номер года (считая с 1), начиная с которого сорняк может появляться.</summary>
+    /// Номер года (считая с 1), начиная с которого сорняк может появляться.
     public int MinYear { get; init; } = 1;
 
     /// <summary>Для AppearsOnRandomBeds: на скольких дополнительных случайных грядках появляется.</summary>
     public int ExtraBeds { get; init; }
 
-    /// <summary>Форма имени в творительном падеже для сообщения "Растение съедено ...". По умолчанию — как Name.</summary>
     public string? InstrumentalName { get; init; }
 
-    /// <summary>Для Spread: шанс (в %) распространиться на соседнюю грядку в конце дня.</summary>
+    /// Для Spread: шанс (в %) распространиться на соседнюю грядку в конце дня.
     public double SpreadChancePercent { get; init; }
 
     public bool HasEffect(WeedEffectType effect) => Effects.Contains(effect);

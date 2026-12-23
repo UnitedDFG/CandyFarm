@@ -10,7 +10,6 @@ using CandyFarm.Services;
 
 namespace CandyFarm.ViewModels;
 
-// ViewModel одной грядки: всё, что раньше делал код в BedControl.xaml.cs
 public class BedViewModel : ViewModelBase, IDisposable
 {
     private readonly MainViewModel _game;
@@ -69,7 +68,6 @@ public class BedViewModel : ViewModelBase, IDisposable
         if (_watchedWeed != null) _watchedWeed.PropertyChanged -= Weed_Changed;
     }
 
-    // ---------- Заголовок и цвет ----------
     public string Title => $"Грядка {Slot.Index + 1}";
 
     private Season? FestivalSeason => Slot.SpecialSeasonBed switch
@@ -135,7 +133,7 @@ public class BedViewModel : ViewModelBase, IDisposable
     public bool HasProtection => !string.IsNullOrEmpty(Slot.PoisonSummary);
     public string ProtectionText => HasProtection ? $"🛡 {Slot.PoisonSummary}" : "";
 
-    // ---------- Действия на грядке: удобрения, отрава, полив ----------
+    // ---------- Действия на грядке ----------
     private List<BedActionOption> _actions = new();
     public List<BedActionOption> Actions
     {

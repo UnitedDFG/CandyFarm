@@ -5,7 +5,7 @@ using CandyFarm.Models;
 
 namespace CandyFarm.ViewModels;
 
-// Данные для окна справочника (растения или сорняки)
+// Данные для окна справочника 
 public class ReferenceViewModel
 {
     public string Title { get; }

@@ -22,24 +22,24 @@ public class BedSlot : INotifyPropertyChanged
         set { _weed = value; OnChanged(); OnChanged(nameof(HasWeed)); }
     }
 
-    /// <summary>Грядка-спецбонус фестиваля (напр. "Грядка цветения") — сезон игнорируется для соответствующих растений.</summary>
+    /// Грядка-спецбонус фестиваля (напр. "Грядка цветения") — сезон игнорируется для соответствующих растений.
     public FestivalType SpecialSeasonBed { get; set; } = FestivalType.None;
 
     private string? _pendingMessage;
-    /// <summary>Сообщение вроде "Растение съедено Поглотителем" — блокирует посадку, пока игрок не нажмёт "Ок".</summary>
+    /// Сообщение вроде "Растение съедено Поглотителем" — блокирует посадку, пока игрок не нажмёт "Ок".
     public string? PendingMessage
     {
         get => _pendingMessage;
         set { _pendingMessage = value; OnChanged(); }
     }
 
-    /// <summary>Действующие отравы: название -> сколько дней защиты осталось. У разных отрав своя защита.</summary>
+    ///Действующие отравы: название -> сколько дней защиты осталось. У разных отрав своя защита.
     public Dictionary<string, int> PoisonDays { get; } = new();
 
     public bool IsEmpty => Plant == null;
     public bool HasWeed => Weed != null;
 
-    /// <summary>Любая действующая отрава теперь защищает от всех сорняков — достаточно, чтобы хоть одна ещё действовала.</summary>
+   
     public bool IsProtectedFrom(string weedName) => PoisonDays.Any(kv => kv.Value > 0);
 
     public bool IsProtected => PoisonDays.Any(kv => kv.Value > 0);
@@ -52,7 +52,7 @@ public class BedSlot : INotifyPropertyChanged
         OnChanged(nameof(PoisonDays));
     }
 
-    /// <summary>Уменьшает срок всех отрав на 1 день (раз в игровой день).</summary>
+    /// Уменьшает срок всех отрав на 1 день (раз в игровой день).
     public void TickPoison()
     {
         if (PoisonDays.Count == 0) return;

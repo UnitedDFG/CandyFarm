@@ -3,17 +3,12 @@ using System.Linq;
 
 namespace CandyFarm.Models;
 
-/// <summary>
-/// Все "сырые" данные игры в одном месте, чтобы их было легко проверять/править,
-/// не трогая логику. Разделены на базовые растения, фестивальные растения, сорняки,
-/// улучшения и рецепты алхимии.
-/// </summary>
 public static class GameData
 {
     public const int DaysPerSeason = 20;
     public const double FestivalChance = 0.20;
 
-    /// <summary>Сколько нужно заработать, чтобы закрыть фастфудный завод (победа).</summary>
+    /// Сколько нужно заработать, чтобы закрыть фастфудный завод (победа).
     public const decimal WinGoal = 100000;
 
     public static readonly List<PlantDefinition> BasePlants = new()
@@ -50,7 +45,6 @@ public static class GameData
         new() { Name="Пирожный перец", GrowthDays=6, SpoilDays=6, BasePrice=14, SeedPrice=45, UnlockPrice=95, PincodeDigits=11, Seasons=new(){Season.Heat}, Class=PlantClass.Vegetable, ClassValue=20, RequiresAdvancedSeeds=true },
         new() { Name="Шоко Рис", GrowthDays=10, SpoilDays=6, BasePrice=21, SeedPrice=54, UnlockPrice=105, PincodeDigits=12, Seasons=new(){Season.Heat}, Class=PlantClass.Cereal, ClassValue=10, RequiresAdvancedSeeds=true },
         new() { Name="Маршмелловое дерево", GrowthDays=11, SpoilDays=4, BasePrice=22, SeedPrice=110, UnlockPrice=240, PincodeDigits=14, Seasons=new(){Season.Decay}, Class=PlantClass.Tree, ClassValue=3, ProducedName="Маршмеллоу", RequiresAdvancedSeeds=true },
-        // Пинкод для следующих трёх в ТЗ не указан — значения ниже подобраны по аналогии с ценой, поправьте при необходимости.
         new() { Name="Какао-кокос", GrowthDays=6, SpoilDays=2, BasePrice=29, SeedPrice=73, UnlockPrice=170, PincodeDigits=12, Seasons=new(){Season.Decay}, Class=PlantClass.Fruit, ClassValue=3, RequiresAdvancedSeeds=true },
         new() { Name="Банан замороженного йогурта", GrowthDays=8, SpoilDays=2, BasePrice=33, SeedPrice=84, UnlockPrice=198, PincodeDigits=13, Seasons=new(){Season.Frost}, Class=PlantClass.Fruit, ClassValue=3, RequiresAdvancedSeeds=true },
         new() { Name="Горячий мафиновый баклажан", GrowthDays=10, SpoilDays=5, BasePrice=38, SeedPrice=95, UnlockPrice=246, PincodeDigits=14, Seasons=new(){Season.Frost}, Class=PlantClass.Vegetable, ClassValue=6, RequiresAdvancedSeeds=true },
@@ -65,7 +59,6 @@ public static class GameData
         new() { Name="Макарунанас", GrowthDays=7, SpoilDays=3, BasePrice=29, SeedPrice=90, PincodeDigits=15, Seasons=new(){Season.Heat}, Class=PlantClass.Fruit, ClassValue=3, IsFestivalExclusive=true, FestivalSource=FestivalType.Solstice },
 
         new() { Name="Тортатиссон", GrowthDays=12, SpoilDays=7, BasePrice=54, SeedPrice=136, PincodeDigits=16, Seasons=new(){Season.Decay}, Class=PlantClass.Vegetable, ClassValue=8, IsFestivalExclusive=true, FestivalSource=FestivalType.FoodBattle },
-        // В ТЗ сезон Медового Физалиса указан как "Жара", но продаётся он во время Пищевого побоища (Увядание) — вероятно, опечатка.
         new() { Name="Медовый Физалис", GrowthDays=3, SpoilDays=3, BasePrice=22, SeedPrice=55, PincodeDigits=15, Seasons=new(){Season.Decay}, Class=PlantClass.Fruit, ClassValue=1, IsFestivalExclusive=true, FestivalSource=FestivalType.FoodBattle },
 
         new() { Name="Дерево охлаждённый мандаринов", GrowthDays=15, SpoilDays=10, BasePrice=30, SeedPrice=200, PincodeDigits=20, Seasons=new(){Season.Frost}, Class=PlantClass.Tree, ClassValue=4, ProducedName="Охлаждённый мандарин", IsFestivalExclusive=true, FestivalSource=FestivalType.YearBirth },
@@ -90,8 +83,8 @@ public static class GameData
         new() { Name="Утепляющий мох", Effects=new(){WeedEffectType.ExtendGrowth}, Season=Season.Frost, ChancePercent=5, HandClearDays=2, MinYear=3, Magnitude=7 },
     };
 
-    /// <summary>Сколько дней действует каждая отрава. Теперь все виды отравы защищают от ЛЮБОГО сорняка —
-    /// разница только в сроке действия (и, соответственно, в цене/ингредиентах рецепта).</summary>
+    /// Сколько дней действует каждая отрава. Теперь все виды отравы защищают от ЛЮБОГО сорняка —
+    /// разница только в сроке действия (и, соответственно, в цене/ингредиентах рецепта).
     public static readonly Dictionary<string, int> PoisonDuration = new()
     {
         ["Базовая отрава"] = 5,
@@ -125,7 +118,6 @@ public static class GameData
         new() { Description="У всех растений есть шанс 10% получить +5 к цене после выращивания", Cost=365, Effect=UpgradeEffect.PriceChanceBonus, DoubleParam=0.10, IntParam=5 },
         new() { Description="+5 мест на складе", Cost=405, Effect=UpgradeEffect.AddStorageSlots, IntParam=5 },
         new() { Description="Сборник рецептов алхимии 2", Cost=450, Effect=UpgradeEffect.UnlockAlchemyBook, IntParam=2 },
-        // В ТЗ не указано, на сколько уменьшается пинкод — принято 1.
         new() { Description="Уменьшить пинкод всех растений с пинкодом 7 и больше на 1", Cost=475, Effect=UpgradeEffect.ChangePincode, Delta=-1, Compare=PincodeCompare.GreaterOrEqual, Threshold=7 },
         new() { Description="+1 грядка", Cost=520, Effect=UpgradeEffect.AddBed },
         new() { Description="У всех растений есть шанс 80% получить +2 к цене после выращивания", Cost=540, Effect=UpgradeEffect.PriceChanceBonus, DoubleParam=0.80, IntParam=2 },
@@ -137,7 +129,6 @@ public static class GameData
         new() { Description="+5 мест на складе", Cost=780, Effect=UpgradeEffect.AddStorageSlots, IntParam=5 },
         new() { Description="Сборник рецептов алхимии 3", Cost=825, Effect=UpgradeEffect.UnlockAlchemyBook, IntParam=3 },
         new() { Description="+1 грядка", Cost=860, Effect=UpgradeEffect.AddBed },
-        // В ТЗ у последнего улучшения цена не указана — принято 900.
         new() { Description="+5 мест на складе", Cost=900, Effect=UpgradeEffect.AddStorageSlots, IntParam=5 },
     };
 
@@ -161,7 +152,7 @@ public static class GameData
         new() { Book=3, Name="Огромное зелье дезинфекции", Description="Следующие 10 дней сорняки не будут появляться. Действует сразу", Ingredients=new(){{"Гниль",5},{"Гнилой ирисочный томат",5},{"Бутылка воды",3}} },
     };
 
-    /// <summary>Изготовленные товары, которые лежат на складе и продаются напрямую. Цены в ТЗ не указаны — подобраны.</summary>
+    /// Изготовленные товары, которые лежат на складе и продаются напрямую. 
     public static readonly Dictionary<string, decimal> CraftedGoodPrices = new()
     {
         { "Вафельный набор", 15 },
@@ -202,16 +193,14 @@ public static class GameData
     public static WeedDefinition? FindWeed(string name) =>
         Weeds.FirstOrDefault(w => w.Name == name);
 
-    /// <summary>Пара цветов темы под сезон: (фон, акцент кнопок), в HEX.</summary>
     public static readonly Dictionary<Season, (string Bg, string Accent)> SeasonTheme = new()
     {
-        { Season.Blossom, ("#FDE6EE", "#F48FB1") }, // пастельно розовый
-        { Season.Heat,    ("#FFFBE0", "#FFD54F") }, // пастельно жёлтый
-        { Season.Decay,   ("#FFE0B2", "#FB8C00") }, // тёплый оранжевый
-        { Season.Frost,   ("#E1F5FE", "#4FC3F7") }, // бледно голубой
+        { Season.Blossom, ("#FDE6EE", "#F48FB1") },
+        { Season.Heat,    ("#FFFBE0", "#FFD54F") },
+        { Season.Decay,   ("#FFE0B2", "#FB8C00") },
+        { Season.Frost,   ("#E1F5FE", "#4FC3F7") },
     };
 
-    /// <summary>Более насыщенные, читаемые на белом фоне варианты тех же цветов — для текста (напр. в магазине семян).</summary>
     public static readonly Dictionary<Season, string> SeasonTextColor = new()
     {
         { Season.Blossom, "#D81B60" },

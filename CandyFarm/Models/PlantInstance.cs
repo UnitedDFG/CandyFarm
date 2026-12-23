@@ -23,11 +23,11 @@ public class PlantInstance : INotifyPropertyChanged
 
     public int HarvestsDone { get; set; }
 
-    /// <summary>Игровой день (TotalDay), в который растение в последний раз удобряли — не даёт удобрить дважды за день.</summary>
+    /// Игровой день (TotalDay), в который растение в последний раз удобряли — не даёт удобрить дважды за день.
     public int LastFertilizedDay { get; set; }
 
-    /// <summary>Срок роста с учётом сезона, сорняков, удобрений и полива (без влияния соседей).
-    /// Перед любым изменением фиксируем, что растение уже выросло — оно не должно "разрастаться" заново.</summary>
+    /// Срок роста с учётом сезона, сорняков, удобрений и полива (без влияния соседей).
+    /// Перед любым изменением фиксируем, что растение уже выросло — оно не должно "разрастаться" заново.
     private int _effectiveGrowthDays;
     public int EffectiveGrowthDays
     {
@@ -37,8 +37,8 @@ public class PlantInstance : INotifyPropertyChanged
 
     public int EffectiveSpoilDays { get; set; }
 
-    /// <summary>Растение уже достигло зрелости. Раз выросшее, оно остаётся выросшим, даже если бонус
-    /// от соседа пропал (собрали соседний фрукт) или сорняк продлил рост.</summary>
+    /// Растение уже достигло зрелости. Раз выросшее, оно остаётся выросшим, даже если бонус
+    /// от соседа пропал (собрали соседний фрукт) или сорняк продлил рост.
     private bool _hasMatured;
     public bool HasMatured
     {
@@ -51,10 +51,10 @@ public class PlantInstance : INotifyPropertyChanged
         if (DaysGrown >= TotalGrowthDays) _hasMatured = true;
     }
 
-    /// <summary>Сбрасывает зрелость — нужно деревьям, которые после сбора снова "отрастают".</summary>
+    /// Сбрасывает зрелость — нужно деревьям, которые после сбора снова "отрастают".
     public void ResetMaturity() => _hasMatured = false;
 
-    /// <summary>Бонусы от соседних грядок (классы растений). Пересчитываются в MainViewModel.</summary>
+    /// Бонусы от соседних грядок (классы растений). Пересчитываются в MainViewModel.
     public int NeighborGrowthReduction { get; private set; }
     public int NeighborSpoilBonus { get; private set; }
 

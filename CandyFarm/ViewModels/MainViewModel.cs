@@ -100,7 +100,7 @@ public class MainViewModel : ViewModelBase
 
     private FestivalType _activeFestival = FestivalType.None;
     public FestivalType ActiveFestival { get => _activeFestival; set { Set(ref _activeFestival, value); Raise(nameof(ActiveFestivalName)); Raise(nameof(FestivalBanner)); } }
-    public string FestivalBanner => ActiveFestival == FestivalType.None ? "" : $"🎉 {ActiveFestivalName}";
+    public string FestivalBanner => ActiveFestival == FestivalType.None ? "" : $" {ActiveFestivalName}";
     public string ActiveFestivalName => ActiveFestival switch
     {
         FestivalType.Balloons => "Воздушные шары",
@@ -326,7 +326,6 @@ public class MainViewModel : ViewModelBase
         }
     }
 
-    // Для каждой грядки-модели держим свою ViewModel для экрана
     private void SyncBedViewModels()
     {
         foreach (var vm in BedViewModels.Where(v => !Beds.Contains(v.Slot)).ToList())
@@ -473,8 +472,7 @@ public class MainViewModel : ViewModelBase
         if (!bed.IsEmpty) { AddLog("Грядка уже занята."); return false; }
         if (bed.PendingMessage != null) { AddLog("Сначала нажмите «Ок» на грядке."); return false; }
 
-        // Сажать можно любое растение, на которое есть семена (в т.ч. фестивальные, купленные заранее) —
-        // отдельная проверка "открыто ли" не нужна, её уже прошёл момент покупки семян.
+        // Сажать можно любое растение, на которое есть семена
         var stock = SeedStocks.FirstOrDefault(s => s.Definition == def);
         if (stock == null || stock.Count <= 0) { AddLog("Нет семян этого вида."); return false; }
 
@@ -494,8 +492,8 @@ public class MainViewModel : ViewModelBase
 
         // Фестиваль "Воздушные шары": все растения растут на 1 день меньше.
         if (ActiveFestival == FestivalType.Balloons) growth = Math.Max(1, growth - 1);
-        // Фестиваль "Солнцестояние": растения портятся на 1 день быстрее.
-        if (ActiveFestival == FestivalType.Solstice) spoil = Math.Max(1, spoil - 1);
+        // Фестиваль "Солнцестояние": растения портятся на 1 день дольше.
+        if (ActiveFestival == FestivalType.Solstice) spoil = Math.Max(1, spoil + 1);
 
         bed.Plant = new PlantInstance(def, growth, spoil);
 
@@ -504,7 +502,7 @@ public class MainViewModel : ViewModelBase
         if (seedSaved)
         {
             AddLog($"Посажено: {def.Name} (грядка {bed.Index + 1}). Повезло — семена не потратились!");
-            RaiseGift($"🌾 Злаки: семена «{def.Name}» не потрачены!");
+            RaiseGift($"Злаки: семена «{def.Name}» не потрачены!");
         }
         else
         {
@@ -602,8 +600,7 @@ public class MainViewModel : ViewModelBase
                 break;
 
             case FestivalType.FoodBattle:
-                // Доп. слоты на доске ("+3 объявления, по 4-7 растений") обрабатываются лимитом в RefreshOrders() —
-                // здесь ничего вручную не добавляем, чтобы объявления не копились бесконечно изо дня в день.
+                // Доп. слоты на доске ("+3 объявления, по 4-7 растений") обрабатываются лимитом в RefreshOrders()
                 break;
 
             case FestivalType.YearBirth:
@@ -612,7 +609,7 @@ public class MainViewModel : ViewModelBase
                 {
                     Currency += 100;
                     AddLog("Рождение года: покупатели дарят вам 100 монет напоследок!");
-                    RaiseGift("🎁 Прощальный подарок: +100 монет!");
+                    RaiseGift("Прощальный подарок: +100 монет!");
                 }
                 else if (_rng.NextDouble() < 0.40)
                 {
@@ -621,7 +618,7 @@ public class MainViewModel : ViewModelBase
                         decimal gift = _rng.Next(5, 21);
                         Currency += gift;
                         AddLog($"Подарок от покупателей: +{Fmt.Money(gift)} монет!");
-                        RaiseGift($"🎁 Подарок от покупателей: +{Fmt.Money(gift)} монет!");
+                        RaiseGift($"Подарок от покупателей: +{Fmt.Money(gift)} монет!");
                     }
                     else
                     {
@@ -634,7 +631,7 @@ public class MainViewModel : ViewModelBase
                             int amount = _rng.Next(2, 5);
                             stock.Count += amount;
                             AddLog($"Подарок от покупателей: {amount} семян «{def.Name}»!");
-                            RaiseGift($"🎁 Подарок от покупателей: {amount} семян «{def.Name}»!");
+                            RaiseGift($"Подарок от покупателей: {amount} семян «{def.Name}»!");
                         }
                     }
                 }
@@ -650,7 +647,7 @@ public class MainViewModel : ViewModelBase
         var requirements = heatPlants.ToDictionary(p => p.ItemName, _ => 2);
         Orders.Add(new MarketOrder
         {
-            PlantName = "Ритуальное объявление (все растения Жары)",
+            PlantName = "Ритуальное объявление",
             Quantity = requirements.Values.Sum(),
             Reward = 100,
             IsRitual = true,
@@ -734,7 +731,7 @@ public class MainViewModel : ViewModelBase
     {
         if (bed.Plant == null || bed.Weed != null) return;
 
-        // Новые сорняки появляются только начиная с указанного года (Year считается с 0).
+        // Новые сорняки появляются только начиная с указанного года.
         foreach (var weedDef in GameData.Weeds.Where(w => w.Season == CurrentSeason && Year + 1 >= w.MinYear))
         {
             if (bed.IsProtectedFrom(weedDef.Name)) continue;
@@ -879,7 +876,7 @@ public class MainViewModel : ViewModelBase
             {
                 Storage.Add(new HarvestedItem { PlantName = item.PlantName, Price = item.Price });
                 AddLog($"Овощные: бонус — ещё 1 «{item.PlantName}»!");
-                RaiseGift($"🥕 Овощные: получен дополнительный «{item.PlantName}»!");
+                RaiseGift($"Овощные: получен дополнительный «{item.PlantName}»!");
             }
             else
             {
@@ -890,8 +887,7 @@ public class MainViewModel : ViewModelBase
         plant.HarvestsDone++;
         if (plant.HarvestsDone < plant.Definition.MaxHarvests)
         {
-            // Растение НЕ проходит полный цикл роста заново — оно просто заблокировано
-            // до следующего дня (одно "Спать" — и оно снова готово к сбору).
+            // Растение НЕ проходит полный цикл роста заново — оно просто заблокировано до следующего дня.
             plant.ResetMaturity();
             plant.DaysGrown = Math.Max(0, plant.TotalGrowthDays - 1);
             plant.DaysSpoiling = 0;
@@ -1009,11 +1005,10 @@ public class MainViewModel : ViewModelBase
             decimal reward = foodBattle ? unitPrice * qty + qty * 2 : unitPrice * qty + qty;
 
             // Иногда заказ требует ещё и изготовленный товар — доплата зависит от его цены
-            // (Вафельный набор дешевле, поэтому и доплата за него меньше, чем за кекс/Хелоуин-набор).
             var goods = AvailableOrderGoods();
             string? extra = goods.Count > 0 && _rng.NextDouble() < 0.05 ? goods[_rng.Next(goods.Count)] : null;
             if (extra != null && GameData.CraftedGoodPrices.TryGetValue(extra, out var extraBasePrice))
-                reward += extraBasePrice + _rng.Next(0, 3); // +[цена товара .. цена товара + 2]
+                reward += extraBasePrice + _rng.Next(0, 3);
 
             Orders.Add(new MarketOrder
             {
@@ -1203,8 +1198,6 @@ public class MainViewModel : ViewModelBase
 
     public void Craft(AlchemyRecipe recipe)
     {
-        if (!AlchemyUnlocked) { AddLog("Алхимическая лавка ещё не открыта."); return; }
-
         var block = GetRecipeBlockReason(recipe);
         if (block != null) { AddLog($"{recipe.Name}: {block}."); return; }
 
@@ -1529,7 +1522,6 @@ public class MainViewModel : ViewModelBase
         _pincodeRules.Clear();
         foreach (var r in data.PincodeRules) _pincodeRules.Add(new PincodeRule(r.Compare, r.Threshold, r.Delta));
 
-        // Совместимость со старым форматом сохранений
         if (_pincodeRules.Count == 0 && data.GlobalPincodeAdjust != 0)
             _pincodeRules.Add(new PincodeRule(PincodeCompare.Always, 0, data.GlobalPincodeAdjust));
         if (_chanceBonuses.Count == 0 && data.PriceBonusChance > 0 && data.PriceBonusAmount > 0)

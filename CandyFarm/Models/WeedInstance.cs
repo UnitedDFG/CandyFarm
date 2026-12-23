@@ -16,8 +16,8 @@ public class WeedInstance : INotifyPropertyChanged
 
     public bool IsCleared => HandDaysDone >= Definition.HandClearDays;
 
-    /// <summary>Игровой день (TotalDay), в который в последний раз засчитана ручная чистка.
-    /// 0 значит "ещё ни разу". Не даёт кликать по несколько раз за один день.</summary>
+    /// Игровой день (TotalDay), в который в последний раз засчитана ручная чистка.
+    /// 0 значит "ещё ни разу". Не даёт кликать по несколько раз за один день.
     public int LastHandClearDay { get; set; }
 
     public WeedInstance(WeedDefinition def) => Definition = def;

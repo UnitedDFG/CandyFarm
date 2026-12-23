@@ -16,6 +16,12 @@
                     <Separator/>
                     <MenuItem Header="Сохранить игру..." Command="{Binding SaveGameCommand}"/>
                     <MenuItem Header="Загрузить игру..." Command="{Binding LoadGameCommand}"/>
+                    <Separator/>
+                    <MenuItem Header="Результаты игр" Command="{Binding ShowResultsCommand}"/>
+                </MenuItem>
+                <MenuItem Header="Справочник">
+                    <MenuItem Header="Все растения" Command="{Binding ShowPlantsCommand}"/>
+                    <MenuItem Header="Все сорняки" Command="{Binding ShowWeedsCommand}"/>
                 </MenuItem>
                 <MenuItem Header="Отладка">
                     <MenuItem Header="Выдать 100000 денег" Command="{Binding DebugAddMoneyCommand}"/>

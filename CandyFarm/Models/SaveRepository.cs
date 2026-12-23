@@ -8,7 +8,7 @@ using Microsoft.Data.Sqlite;
 
 namespace CandyFarm.Models;
 
-// Работа с базой SQLite через Entity Framework Core (ТЗ: сохранения и результаты игр в SQLite)
+// Работа с базой SQLite через Entity Framework Core 
 // Состояние игры (GameSaveData) хранится одной JSON-строкой в таблице Saves
 public static class SaveRepository
 {

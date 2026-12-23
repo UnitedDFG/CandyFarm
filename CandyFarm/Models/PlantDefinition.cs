@@ -1,7 +1,7 @@
 namespace CandyFarm.Models;
 
 /// <summary>
-/// Неизменяемое описание вида растения — аналог "рецепта" из ТЗ.
+/// Неизменяемое описание вида растения.
 /// Конкретное посаженное растение представлено классом PlantInstance.
 /// </summary>
 public class PlantDefinition
@@ -18,23 +18,22 @@ public class PlantDefinition
     public required PlantClass Class { get; init; }
     public required int ClassValue { get; init; }        // "x" из описания класса
 
-    /// <summary>Что именно даёт растение при сборе, если это не оно само (напр. Сиропная яблоня -> Сиропное яблоко).</summary>
+    /// Что именно даёт растение при сборе, если это не оно само (напр. Сиропная яблоня -> Сиропное яблоко).
     public string? ProducedName { get; init; }
 
-    /// <summary>Открывается в магазине открытий только после улучшения "Продвинутый набор семян".</summary>
+    /// Открывается в магазине открытий только после улучшения "Продвинутый набор семян".
     public bool RequiresAdvancedSeeds { get; init; }
 
-    // Особые свойства (см. ТЗ):
     public bool RotBecomesAlchemyItem { get; init; }     // "Гнилой ирисочный томат" и т.п.
     public string? RotItemName { get; init; }
     public int PriceBonusPerSpoilDays { get; init; }     // Сахарно-ватный рогоз: +1 за каждые 2 дня порчи
     public bool IsFestivalExclusive { get; init; }
     public FestivalType FestivalSource { get; init; } = FestivalType.None;
 
-    /// <summary>Название урожая, который попадает на склад и в объявления.</summary>
+    /// Название урожая, который попадает на склад и в объявления.
     public string ItemName => ProducedName ?? Name;
 
-    /// <summary>Сколько раз можно собрать урожай, прежде чем растение исчезнет (у деревьев — x, у остальных — 1).</summary>
+    /// Сколько раз можно собрать урожай, прежде чем растение исчезнет (у деревьев — x, у остальных — 1).
     public int MaxHarvests => Class == PlantClass.Tree ? Math.Max(1, ClassValue) : 1;
 
     public bool IsInSeason(Season s) => Seasons.Contains(s);

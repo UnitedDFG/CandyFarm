@@ -5,7 +5,7 @@ using CandyFarm.Models;
 
 namespace CandyFarm.Views.Behaviors;
 
-// Присоединённое свойство: при смене сезона подменяет словарь ресурсов с цветами (Views/Themes/Seasons/*.xaml)
+// Присоединённое свойство: при смене сезона подменяет словарь ресурсов с цветами 
 public static class SeasonTheme
 {
     public static readonly DependencyProperty SeasonProperty =

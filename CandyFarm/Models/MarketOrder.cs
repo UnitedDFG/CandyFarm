@@ -9,11 +9,11 @@ public class MarketOrder
     public required int Quantity { get; init; }
     public required decimal Reward { get; init; }
     public bool IsRitual { get; init; } // ритуальное объявление фестиваля "Солнцестояние"
-    public bool IsFoodBattleBonus { get; init; } // крупное доп. объявление "Пищевого побоища" — исчезает с концом фестиваля
+    public bool IsFoodBattleBonus { get; init; } // доп. объявление "Пищевого побоища" — исчезает с концом фестиваля
     public string? ExtraItemName { get; init; } // дополнительно требует 1x изготовленный товар (Вафельный набор и т.п.)
     public int DayCreated { get; init; }
 
-    /// <summary>Заполняется только для ритуального объявления: имя растения -> требуемое количество (несколько видов сразу).</summary>
+    /// Заполняется только для ритуального объявления: имя растения -> требуемое количество (несколько видов сразу).
     public Dictionary<string, int>? MultiRequirements { get; init; }
 
     public override string ToString()

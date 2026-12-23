@@ -29,10 +29,10 @@ public class PondViewModel : ViewModelBase
 
     public bool IsVisible => _game.PondUnlocked;
 
-    public string ButtonText => _game.PondAvailable ? "💧 Пруд" : "💧 Пруд (сегодня использован)";
+    public string ButtonText => _game.PondAvailable ? "Пруд" : "Пруд (сегодня использован)";
 
     public string StatusText => _game.PondAvailable
-        ? "Сегодня пруд ещё не использован. Можно набрать бутылку воды (продаётся за 1, нужна для рецептов) "
+        ? "Сегодня пруд ещё не использован. Можно набрать бутылку воды"
           + "ИЛИ полить одно растение кнопкой на его грядке (−1 день роста)."
         : "Сегодня пруд уже использован — приходите завтра.";
 }

@@ -34,7 +34,6 @@ public class GameSaveData
     public List<FestivalType> PurchasedFestivalBedTypes { get; set; } = new();
     public double TotalPlaySeconds { get; set; }
 
-    // Поля старого формата сохранений (читаются для совместимости)
     public int GlobalPincodeAdjust { get; set; }
     public double PriceBonusChance { get; set; }
     public int PriceBonusAmount { get; set; }
@@ -66,7 +65,7 @@ public class BedSaveData
     public FestivalType SpecialSeasonBed { get; set; }
     public Dictionary<string, int> PoisonDays { get; set; } = new();
     public string? PendingMessage { get; set; }
-    public int PoisonProtectionDaysLeft { get; set; } // старый формат: одна общая отрава
+    public int PoisonProtectionDaysLeft { get; set; } 
     public PlantSaveData? Plant { get; set; }
     public WeedSaveData? Weed { get; set; }
 }
@@ -106,7 +105,7 @@ public class OrderSaveData
     public bool IsRitual { get; set; }
     public bool IsFoodBattleBonus { get; set; }
     public string? ExtraItemName { get; set; }
-    public bool RequiresWaffleSet { get; set; } // старый формат
+    public bool RequiresWaffleSet { get; set; } 
     public int DayCreated { get; set; }
     public Dictionary<string, int>? MultiRequirements { get; set; }
 }

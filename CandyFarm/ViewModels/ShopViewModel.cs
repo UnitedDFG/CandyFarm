@@ -64,7 +64,6 @@ public class ShopViewModel : ViewModelBase
         $"Грядка «{_game.ActiveFestivalName}» — растения этого фестиваля растут на ней в любой сезон. " +
         $"Цена: {Fmt.Money(MainViewModel.FestivalBedCost[_game.ActiveFestival])}";
 
-    // Название сезона фестиваля — по нему XAML красит карточку
     public string FestivalSeasonKey => _game.ActiveFestival switch
     {
         FestivalType.Balloons => "Blossom",
