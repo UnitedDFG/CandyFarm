@@ -1,3 +1,4 @@
 <Solution>
-  <Project Path="CandyFarm.csproj" />
+  <Project Path="CandyFarm.Tests/CandyFarm.Tests.csproj" />
+  <Project Path="CandyFarm/CandyFarm.csproj" />
 </Solution>

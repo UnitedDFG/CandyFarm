@@ -1,0 +1,91 @@
+<Window x:Class="CandyFarm.Views.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:CandyFarm.Views.Controls"
+        xmlns:beh="clr-namespace:CandyFarm.Views.Behaviors"
+        xmlns:models="clr-namespace:CandyFarm.Models"
+        Title="Candy Farm — Ферма Аманды" Height="800" Width="1280"
+        MinHeight="720" MinWidth="1280"
+        beh:SeasonTheme.Season="{Binding CurrentSeason}"
+        Background="{DynamicResource BgBrush}">
+    <Grid>
+        <DockPanel>
+            <Menu DockPanel.Dock="Top" Background="{DynamicResource AccentBrush}">
+                <MenuItem Header="Игра">
+                    <MenuItem Header="Новая игра" Command="{Binding NewGameCommand}"/>
+                    <Separator/>
+                    <MenuItem Header="Сохранить игру..." Command="{Binding SaveGameCommand}"/>
+                    <MenuItem Header="Загрузить игру..." Command="{Binding LoadGameCommand}"/>
+                    <Separator/>
+                    <MenuItem Header="Результаты игр" Command="{Binding ShowResultsCommand}"/>
+                </MenuItem>
+                <MenuItem Header="Справочник">
+                    <MenuItem Header="Все растения" Command="{Binding ShowPlantsCommand}"/>
+                    <MenuItem Header="Все сорняки" Command="{Binding ShowWeedsCommand}"/>
+                </MenuItem>
+                <MenuItem Header="Отладка">
+                    <MenuItem Header="Выдать 100000 денег" Command="{Binding DebugAddMoneyCommand}"/>
+                    <MenuItem Header="Включить фестиваль текущего сезона" Command="{Binding DebugEnableFestivalCommand}"/>
+                    <MenuItem Header="Выключить фестиваль" Command="{Binding DebugDisableFestivalCommand}"/>
+                    <Separator/>
+                    <MenuItem Header="Установить сезон">
+                        <MenuItem Header="Цветение" Command="{Binding DebugSeasonCommand}" CommandParameter="{x:Static models:Season.Blossom}"/>
+                        <MenuItem Header="Жара" Command="{Binding DebugSeasonCommand}" CommandParameter="{x:Static models:Season.Heat}"/>
+                        <MenuItem Header="Увядание" Command="{Binding DebugSeasonCommand}" CommandParameter="{x:Static models:Season.Decay}"/>
+                        <MenuItem Header="Холод" Command="{Binding DebugSeasonCommand}" CommandParameter="{x:Static models:Season.Frost}"/>
+                    </MenuItem>
+                </MenuItem>
+            </Menu>
+
+            <local:StatusBarControl DockPanel.Dock="Top"/>
+
+            <Grid DockPanel.Dock="Bottom" Margin="8">
+                <local:LogControl/>
+            </Grid>
+
+            <Grid Margin="8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="2*"/>
+                    <ColumnDefinition Width="1*"/>
+                </Grid.ColumnDefinitions>
+
+                <local:FieldControl Grid.Column="0" Margin="0,0,8,0"/>
+
+                <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto">
+                    <StackPanel>
+                        <local:StorageControl Margin="0,0,0,8"/>
+                        <local:MarketBoardControl Margin="0,0,0,8"/>
+                        <local:AlchemyControl Margin="0,0,0,8"/>
+                        <local:ShopControl/>
+                    </StackPanel>
+                </ScrollViewer>
+            </Grid>
+        </DockPanel>
+
+        <!-- Всплывающее уведомление о подарке (напр. фестиваль "Рождение года") -->
+        <Border Background="#FFF9C4" BorderBrush="#FBC02D" BorderThickness="2"
+                CornerRadius="10" Padding="14,10" HorizontalAlignment="Right" VerticalAlignment="Top"
+                Margin="0,46,20,0" Panel.ZIndex="99" IsHitTestVisible="False"
+                Visibility="{Binding IsToastVisible, Converter={StaticResource BoolToVis}}">
+            <Border.Style>
+                <Style TargetType="Border">
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding IsToastVisible}" Value="True">
+                            <DataTrigger.EnterActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetProperty="Opacity" From="0" To="1" Duration="0:0:0.25"/>
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </DataTrigger.EnterActions>
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Border.Style>
+            <Border.Effect>
+                <DropShadowEffect BlurRadius="12" ShadowDepth="2" Opacity="0.35"/>
+            </Border.Effect>
+            <TextBlock Text="{Binding ToastText}" FontWeight="Bold" FontSize="13" TextWrapping="Wrap" MaxWidth="280" Foreground="#5D4037"/>
+        </Border>
+    </Grid>
+</Window>

@@ -1,0 +1,22 @@
+<UserControl x:Class="CandyFarm.Views.Controls.PondControl"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid Visibility="{Binding IsVisible, Converter={StaticResource BoolToVis}}">
+        <ToggleButton x:Name="PondToggle" Content="{Binding ButtonText}" Background="#B3E5FC" Margin="2" Padding="8,4"/>
+        <Popup IsOpen="{Binding IsChecked, ElementName=PondToggle, Mode=TwoWay}" PlacementTarget="{Binding ElementName=PondToggle}"
+               Placement="Bottom" StaysOpen="True" AllowsTransparency="True" PopupAnimation="Fade">
+            <Border Background="{DynamicResource BgBrush}" BorderBrush="#81D4FA" BorderThickness="2" CornerRadius="10"
+                    Padding="12" Margin="0,4,8,8" MaxWidth="300">
+                <Border.Effect>
+                    <DropShadowEffect BlurRadius="10" ShadowDepth="2" Opacity="0.3"/>
+                </Border.Effect>
+                <StackPanel>
+                    <TextBlock Text="Пруд" Style="{StaticResource PanelHeader}"/>
+                    <TextBlock Text="{Binding StatusText}" TextWrapping="Wrap" FontSize="12" Margin="0,0,0,8"/>
+                    <Button Content="Набрать бутылку воды" Background="#B3E5FC" Command="{Binding TakeBottleCommand}"
+                            HorizontalAlignment="Left"/>
+                </StackPanel>
+            </Border>
+        </Popup>
+    </Grid>
+</UserControl>

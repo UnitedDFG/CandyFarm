@@ -1,0 +1,88 @@
+﻿<UserControl x:Class="CandyFarm.Views.Controls.ShopControl"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:conv="clr-namespace:CandyFarm.Views.Converters">
+    <UserControl.Resources>
+        <conv:PlantSeasonColorConverter x:Key="SeasonColor"/>
+    </UserControl.Resources>
+    <Border Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrush2}" BorderThickness="1" CornerRadius="8" Padding="8">
+        <TabControl Background="Transparent" BorderThickness="0">
+            <TabItem Header="Семена">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" MaxHeight="360">
+                    <StackPanel>
+                        <TextBlock Text="Открыто (можно купить семена):" FontWeight="SemiBold" Margin="0,4"/>
+                        <ItemsControl ItemsSource="{Binding Shop.BuyablePlants}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Margin="0,2">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="{Binding Name}" VerticalAlignment="Center" TextWrapping="Wrap"
+                                                   FontWeight="SemiBold" Foreground="{Binding Converter={StaticResource SeasonColor}}"/>
+                                        <Button Grid.Column="1" Content="{Binding SeedPrice, StringFormat={}Купить 5 семян ({0:0.##})}" FontSize="10"
+                                                Command="{Binding DataContext.Shop.BuySeedsCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                CommandParameter="{Binding}"/>
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <TextBlock Text="Ещё не открыто:" FontWeight="SemiBold" Margin="0,10,0,4"/>
+                        <ItemsControl ItemsSource="{Binding Shop.LockedPlants}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Margin="0,2">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="{Binding Name}" VerticalAlignment="Center" TextWrapping="Wrap"
+                                                   FontWeight="SemiBold" Foreground="{Binding Converter={StaticResource SeasonColor}}"/>
+                                        <Button Grid.Column="1" Content="{Binding UnlockPrice, StringFormat={}Открыть ({0:0.##})}" FontSize="10"
+                                                Command="{Binding DataContext.Shop.UnlockPlantCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                CommandParameter="{Binding}"/>
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <TabItem>
+                <TabItem.Header>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="Улучшения"/>
+                        <TextBlock Text=" !" FontWeight="Bold" Foreground="#2E7D32" ToolTip="Хватает денег на покупку"
+                                   Visibility="{Binding Shop.CanBuyUpgrade, Converter={StaticResource BoolToVis}}"/>
+                    </StackPanel>
+                </TabItem.Header>
+                <StackPanel Margin="0,6">
+                    <Border Style="{StaticResource FestivalCardStyle}" DataContext="{Binding Shop}"
+                            CornerRadius="6" Padding="8" Margin="0,0,0,8"
+                            Visibility="{Binding ShowFestivalBed, Converter={StaticResource BoolToVis}}">
+                        <StackPanel>
+                            <TextBlock Text="Фестивальная грядка (по одной за игру на каждый фестиваль)" FontWeight="Bold"/>
+                            <TextBlock Text="{Binding FestivalBedDescription}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                            <Button Content="Купить фестивальную грядку" Command="{Binding BuyFestivalBedCommand}"
+                                    HorizontalAlignment="Left" Margin="0,6,0,0"/>
+                        </StackPanel>
+                    </Border>
+
+                    <TextBlock Text="Все улучшения куплены!"
+                               Visibility="{Binding Shop.NoMoreUpgrades, Converter={StaticResource BoolToVis}}"/>
+                    <Border Background="#FFF3E0" CornerRadius="6" Padding="8" DataContext="{Binding Shop}"
+                            Visibility="{Binding HasNextUpgrade, Converter={StaticResource BoolToVis}}">
+                        <StackPanel>
+                            <TextBlock Text="{Binding UpgradeDescription}" TextWrapping="Wrap" FontWeight="SemiBold"/>
+                            <TextBlock Text="{Binding UpgradeCostText}" Margin="0,4"/>
+                            <Button Content="Купить улучшение" Command="{Binding BuyUpgradeCommand}"/>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </TabItem>
+        </TabControl>
+    </Border>
+</UserControl>
